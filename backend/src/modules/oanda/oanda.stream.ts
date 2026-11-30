@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { CORE_INSTRUMENT_MAP, type PriceTick } from '@charting/shared';
 import { dataSourceMode, env, oandaConfigured } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
+import { oandaClient, parseOandaErrorBody, redactOandaSecrets } from './oanda.client.js';
 
 interface OandaPriceMessage {
   type: 'PRICE' | 'HEARTBEAT';
@@ -103,7 +104,31 @@ export class OandaPricingStream extends EventEmitter {
 
       if (!response.ok || !response.body) {
         const text = await response.text().catch(() => '');
-        throw new Error(`OANDA stream HTTP ${response.status}: ${text}`);
+        const parsedError = parseOandaErrorBody(text);
+        const isAuthError = response.status === 401 || response.status === 403;
+        const diagnostic = isAuthError
+          ? await oandaClient.diagnoseConnection()
+          : undefined;
+
+        logger.error(
+          {
+            status: response.status,
+            oandaEnv: env.oandaEnv,
+            streamBaseUrl: env.oandaStreamBaseUrl,
+            oandaErrorMessage: parsedError.errorMessage,
+            oandaErrorCode: parsedError.errorCode,
+            responseBody: parsedError.rawBody,
+            diagnosticStatus: diagnostic?.status,
+            diagnosticMessage: diagnostic?.message,
+          },
+          'OANDA pricing stream connection rejected',
+        );
+
+        throw new Error(
+          `OANDA stream HTTP ${response.status}${
+            parsedError.errorMessage ? `: ${parsedError.errorMessage}` : ''
+          }`,
+        );
       }
 
       this.reconnectAttempt = 0;
@@ -136,7 +161,10 @@ export class OandaPricingStream extends EventEmitter {
       }
     } catch (err) {
       if (controller.signal.aborted || this.stopped) return;
-      logger.warn({ err }, 'OANDA pricing stream disconnected');
+      const safeMessage = redactOandaSecrets(
+        err instanceof Error ? err.message : 'Unknown stream error',
+      );
+      logger.warn({ errMessage: safeMessage }, 'OANDA pricing stream disconnected');
       this.setConnected(false);
       this.scheduleReconnect();
     }
