@@ -82,10 +82,53 @@ export const OANDA_STREAM_URLS = {
   live: 'https://stream-fxtrade.oanda.com',
 } as const;
 
+const DEFAULT_DEV_CORS_ORIGIN = 'http://localhost:5173';
+const DEFAULT_PROD_CORS_ORIGINS = [
+  'https://candlex-v1.pages.dev',
+  'http://localhost:5173',
+] as const;
+
+const parseCorsOrigins = (
+  rawCorsOrigin: string,
+  nodeEnv: 'development' | 'production' | 'test',
+): { corsOrigins: string[]; corsAllowAll: boolean } => {
+  const entries = rawCorsOrigin
+    .split(',')
+    .map((entry) => stripOuterQuotes(entry).replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  if (entries.includes('*')) {
+    return { corsOrigins: ['*'], corsAllowAll: true };
+  }
+
+  const originSet = new Set(entries);
+  if (
+    nodeEnv === 'production' &&
+    (originSet.size === 0 ||
+      (originSet.size === 1 && originSet.has(DEFAULT_DEV_CORS_ORIGIN)))
+  ) {
+    for (const origin of DEFAULT_PROD_CORS_ORIGINS) {
+      originSet.add(origin);
+    }
+  }
+
+  return {
+    corsOrigins: Array.from(originSet),
+    corsAllowAll: false,
+  };
+};
+
+const { corsOrigins, corsAllowAll } = parseCorsOrigins(
+  raw.CORS_ORIGIN,
+  raw.NODE_ENV,
+);
+
 export const env = {
   nodeEnv: raw.NODE_ENV,
   port: raw.PORT,
   corsOrigin: raw.CORS_ORIGIN,
+  corsOrigins,
+  corsAllowAll,
   oandaEnv: raw.OANDA_ENV,
   oandaApiToken: oandaConfigured ? rawToken : '',
   oandaAccountId: oandaConfigured ? rawAccountId : '',

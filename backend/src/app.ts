@@ -11,10 +11,23 @@ import { oandaClient } from './modules/oanda/oanda.client.js';
 export function createApp() {
   const app = express();
 
+  const allowedOrigins = new Set(env.corsOrigins);
+
   app.use(helmet());
   app.use(
     cors({
-      origin: env.corsOrigin,
+      origin(origin, callback) {
+        if (!origin) {
+          callback(null, true);
+          return;
+        }
+        const normalizedOrigin = origin.replace(/\/+$/, '');
+        if (env.corsAllowAll || allowedOrigins.has(normalizedOrigin)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     }),
   );

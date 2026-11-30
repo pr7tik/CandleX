@@ -20,6 +20,7 @@ server.listen(env.port, () => {
     {
       port: env.port,
       mode: dataSourceMode,
+      corsOrigins: env.corsOrigins,
       oandaEnv: env.oandaEnv,
       oandaConfigured,
       oandaTokenSource,

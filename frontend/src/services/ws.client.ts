@@ -1,4 +1,5 @@
 import type { Timeframe, WsClientMessage, WsServerMessage } from '@charting/shared';
+import { resolveWsUrl } from '../config/env';
 
 type MessageListener = (msg: WsServerMessage) => void;
 export type WsConnectionState = 'connecting' | 'connected' | 'reconnecting';
@@ -19,8 +20,7 @@ class MarketWsClient {
   public connect(): void {
     if (this.socket && this.socket.readyState <= WebSocket.OPEN) return;
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    const wsUrl = resolveWsUrl();
 
     this.setState(this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting');
     const ws = new WebSocket(wsUrl);

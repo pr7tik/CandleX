@@ -10,6 +10,7 @@ function formatUtcClock(date: Date): string {
 export function BottomStatusBar() {
   const candleCount = useChartStore((s) => s.candleCount);
   const dataSourceMode = useChartStore((s) => s.dataSourceMode);
+  const candlesError = useChartStore((s) => s.candlesError);
   const activeIndicatorCount = useChartStore((s) => s.activeIndicatorIds.length);
   const instrument = useChartStore((s) => s.getSelectedInstrument());
   const timeframe = useChartStore((s) => s.timeframe);
@@ -42,14 +43,22 @@ export function BottomStatusBar() {
       ? 'OANDA Live'
       : dataSourceMode === 'oanda-practice'
         ? 'OANDA Practice'
-        : 'Mock Dev Mode (Configure .env for OANDA)';
+        : dataSourceMode === 'mock-dev'
+          ? 'Mock Dev Mode (Configure .env for OANDA)'
+          : candlesError
+            ? 'Backend Unavailable'
+            : 'Connecting to Market API...';
 
   const modeColor =
     dataSourceMode === 'oanda-live'
       ? 'text-emerald-400'
       : dataSourceMode === 'oanda-practice'
         ? 'text-sky-400'
-        : 'text-amber-300';
+        : dataSourceMode === 'mock-dev'
+          ? 'text-amber-300'
+          : candlesError
+            ? 'text-rose-400'
+            : 'text-[#b2b5be]';
 
   const wsLabel =
     wsState === 'connected'

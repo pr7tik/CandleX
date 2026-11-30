@@ -3,13 +3,20 @@ import type { DataSourceMode, Instrument, OhlcSnapshot, Timeframe } from '@chart
 interface OhlcLegendProps {
   instrument: Instrument;
   timeframe: Timeframe;
-  mode: DataSourceMode;
+  mode: DataSourceMode | null;
+  hasError?: boolean;
   ohlc: OhlcSnapshot | null;
   bid?: number;
   ask?: number;
 }
 
-function ModeBadge({ mode }: { mode: DataSourceMode }) {
+function ModeBadge({
+  mode,
+  hasError,
+}: {
+  mode: DataSourceMode | null;
+  hasError?: boolean;
+}) {
   if (mode === 'oanda-live') {
     return (
       <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-emerald-300">
@@ -24,9 +31,23 @@ function ModeBadge({ mode }: { mode: DataSourceMode }) {
       </span>
     );
   }
+  if (mode === 'mock-dev') {
+    return (
+      <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-amber-300">
+        MOCK DEV (NO API KEY)
+      </span>
+    );
+  }
+  if (hasError) {
+    return (
+      <span className="rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-rose-300">
+        API ERROR
+      </span>
+    );
+  }
   return (
-    <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-amber-300">
-      MOCK DEV (NO API KEY)
+    <span className="rounded border border-[#2a2e39] bg-[#1e222d] px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-[#b2b5be]">
+      CONNECTING...
     </span>
   );
 }
@@ -35,6 +56,7 @@ export function OhlcLegend({
   instrument,
   timeframe,
   mode,
+  hasError,
   ohlc,
   bid,
   ask,
@@ -50,7 +72,7 @@ export function OhlcLegend({
           {instrument.displayName}
         </span>
         <span className="text-xs text-[#787b86]">· {timeframe} ·</span>
-        <ModeBadge mode={mode} />
+        <ModeBadge mode={mode} hasError={hasError} />
       </div>
 
       {ohlc && (

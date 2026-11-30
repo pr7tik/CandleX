@@ -15,7 +15,7 @@ interface ChartStoreState {
   selectedInstrumentId: string;
   timeframe: Timeframe;
   chartType: ChartType;
-  dataSourceMode: DataSourceMode;
+  dataSourceMode: DataSourceMode | null;
   candleCount: number;
   isLoadingCandles: boolean;
   candlesError: string | null;
@@ -29,7 +29,7 @@ interface ChartStoreState {
   setInstrument: (instrumentId: string) => void;
   setTimeframe: (timeframe: Timeframe) => void;
   setChartType: (chartType: ChartType) => void;
-  setDataSourceMode: (mode: DataSourceMode) => void;
+  setDataSourceMode: (mode: DataSourceMode | null) => void;
   setCandleCount: (count: number) => void;
   setCandleLoading: (loading: boolean, error?: string | null) => void;
   setCrosshairMode: (mode: CrosshairModeSetting) => void;
@@ -44,7 +44,7 @@ export const useChartStore = create<ChartStoreState>((set, get) => ({
   selectedInstrumentId: 'EUR_USD',
   timeframe: '1h',
   chartType: 'candlestick',
-  dataSourceMode: 'mock-dev',
+  dataSourceMode: null,
   candleCount: 0,
   isLoadingCandles: false,
   candlesError: null,

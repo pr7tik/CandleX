@@ -144,6 +144,11 @@ export function ChartCanvas() {
 
   useEffect(() => {
     const unsubscribe = marketWsClient.subscribe((msg) => {
+      if (msg.type === 'status') {
+        setDataSourceMode(msg.mode);
+        return;
+      }
+
       if (msg.type === 'tick' && msg.tick.instrument === selectedInstrumentId) {
         setLiveQuote({ bid: msg.tick.bid, ask: msg.tick.ask });
         return;
@@ -159,7 +164,7 @@ export function ChartCanvas() {
     });
 
     return unsubscribe;
-  }, [selectedInstrumentId, timeframe]);
+  }, [selectedInstrumentId, timeframe, setDataSourceMode]);
 
   useEffect(() => {
     controllerRef.current?.setDrawings(drawings, selectedDrawingId);
@@ -239,6 +244,7 @@ export function ChartCanvas() {
         instrument={instrument}
         timeframe={timeframe}
         mode={dataSourceMode}
+        hasError={Boolean(candlesError)}
         ohlc={ohlc}
         bid={liveQuote?.bid}
         ask={liveQuote?.ask}
