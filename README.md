@@ -12,8 +12,7 @@ A web-based financial charting and technical-analysis terminal powered by Tradin
 - [ ] **Phase 4:** Full 9-timeframe live syncing, interactive watchlist, theme & chart settings
 - [ ] **Phase 5:** Custom time/price-anchored drawing engine (Lightweight Charts Primitives)
 - [ ] **Phase 6:** Sandboxed Web Worker custom indicator engine, built-in indicator library & Monaco Editor
-- [ ] **Phase 7:** PostgreSQL + Prisma 7 schema, user auth, saved layouts & full persistence
-- [ ] **Phase 8:** Testing, performance optimization & deployment guide
+
 
 ## Prerequisites
 
