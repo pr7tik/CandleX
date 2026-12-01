@@ -384,26 +384,6 @@ https://candlex-api.onrender.com/
 
 ---
 
-## Contributing
-
-Contributions, bug reports and suggestions are welcome.
-
-If you find an issue or have an idea for improving CandleX:
-
-1. Fork the repository.
-2. Create a new branch.
-3. Implement your changes.
-4. Submit a pull request.
-
-For larger changes, please open an issue first to discuss the proposed implementation.
-
----
-
-## License
-
-License details will be added separately.
-
----
 
 <p align="center">
   <strong>CandleX — Built for Market Analysis.</strong>
