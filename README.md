@@ -8,9 +8,9 @@ V2 expands the original V1 charting experience into a more complete platform, in
 
 ---
 
-## Live Deployment
+## Live Deployment🚀
 
-**Website:** https://candlex-v1.pages.dev/
+**Website:** https://candlex-v2.pages.dev/
 
 ---
 
