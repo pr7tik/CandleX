@@ -258,116 +258,72 @@ CandleX V-2/
 └── README.md
 ```
 
----
+## 💻 Running CandleX V-2 Locally
 
-## Running Locally
-
-Follow these steps to run CandleX V2 on your local machine.
+Follow these steps to run CandleX V-2 on your local machine.
 
 ### Prerequisites
 
-Make sure you have the following installed:
-
-- [Node.js](https://nodejs.org/) (22 or later recommended)
+- [Node.js](https://nodejs.org/) (v22 or later recommended)
 - npm
-- [Git](https://git-scm.com/)
-- A PostgreSQL database (Neon or a local PostgreSQL instance)
-- An OANDA API account and API token
+- Git
 
 ### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/pr7tik/CandleX.git
-```
-
-Navigate into the project directory:
-
-```bash
 cd CandleX
 ```
 
 ### 2. Install Dependencies
 
-Install the root dependencies:
+From the project root, run:
 
 ```bash
 npm install
 ```
 
-Install the dependencies for the individual packages if they are not installed through the root workspace:
-
-```bash
-cd backend && npm install
-cd ../frontend && npm install
-cd ../shared && npm install
-cd ..
-```
-
 ### 3. Configure Environment Variables
 
-Create your local environment configuration using the provided example:
+Create your environment configuration using the example file:
 
 ```bash
 cp .env.example .env
 ```
 
-Configure the required environment variables for:
+Configure the required environment variables in `.env`, including your OANDA API credentials and database connection details.
 
-- OANDA API credentials and environment.
-- PostgreSQL connection string.
-- Backend server configuration.
-- Frontend API endpoint.
-- CORS allowed origins.
-- Authentication and session security.
+### 4. Start the Development Servers
 
-Refer to `.env.example` and the backend environment configuration for the exact variable names and required values.
+CandleX uses separate frontend and backend development servers.
 
-Never commit your actual `.env` file, database credentials, or API tokens to GitHub.
+**Option 1: Two Terminals (Recommended)**
 
-### 4. Configure the Database
+Open two terminals in the project root.
 
-Create a PostgreSQL database using Neon or a local PostgreSQL installation.
-
-Add the database connection string to your environment configuration.
-
-Run the database migrations using the migration script configured in the backend package:
+**Terminal 1 — Backend (Port 4000)**
 
 ```bash
-cd backend
-npm run
+npm run dev:backend
 ```
 
-Check the available scripts and execute the configured migration command for `src/db/migrate.ts`.
-
-### 5. Start the Backend
-
-Open a terminal in the backend directory:
+**Terminal 2 — Frontend (Port 5173)**
 
 ```bash
-cd backend
-npm run dev
+npm run dev:frontend
 ```
 
-### 6. Start the Frontend
+Once both servers are running, open:
 
-Open another terminal:
+**http://localhost:5173**
 
-```bash
-cd frontend
-npm run dev
-```
+### 5. Stop the Development Servers
 
-The frontend will display the local development URL provided by Vite, usually:
-
-```text
-http://localhost:5173
-```
-
-Keep both the frontend and backend development servers running while using the application.
-
-Ensure the frontend API and WebSocket configuration point to your local backend.
+Press `Ctrl + C` in each terminal to stop the respective development server.
 
 ---
+
+**Note:** The frontend and backend must both be running for the application to work correctly. Live market data and persistent user features also require valid API credentials and database configuration.
 
 ## Deployment Architecture
 
