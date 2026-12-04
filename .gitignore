@@ -1,26 +1,29 @@
 # Dependencies
 node_modules/
 
-# Environment variables
+# Environment variables (NEVER commit credentials)
 .env
-.env.*
-!.env.example
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env.*
+.candlex-dev-users.json
+.candlex-dev-workspace.json
+backend/.candlex-dev-*.json
 
 # Build outputs
 dist/
 build/
 *.tsbuildinfo
+.wrangler/
 
-# Logs
-logs/
+# Logs & OS files
 *.log
 npm-debug.log*
-
-# Editor & OS
-.vscode/*
-!.vscode/extensions.json
 .DS_Store
 Thumbs.db
 
-# Prisma generated local artifacts
-backend/src/generated/
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/

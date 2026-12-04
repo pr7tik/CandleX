@@ -1,106 +1,124 @@
 import { useEffect, useState } from 'react';
-import { Database, Radio } from 'lucide-react';
-import { marketWsClient, type WsConnectionState } from '../../services/ws.client';
-import { useChartStore } from '../../stores/chart.store';
+import { Activity, Database, Radio } from 'lucide-react';
+import { findInstrumentMeta, getTimeframeConfig } from '@candlex/shared';
+import { useChartStore } from '../../stores/useChartStore';
+import { useIndicatorStore } from '../../stores/useIndicatorStore';
+import { useMarketStore } from '../../stores/useMarketStore';
+import { getVisibleCandlesForReplay, useReplayStore } from '../../stores/useReplayStore';
 
 function formatUtcClock(date: Date): string {
   return date.toISOString().slice(11, 19) + ' UTC';
 }
 
 export function BottomStatusBar() {
-  const candleCount = useChartStore((s) => s.candleCount);
-  const dataSourceMode = useChartStore((s) => s.dataSourceMode);
-  const candlesError = useChartStore((s) => s.candlesError);
-  const activeIndicatorCount = useChartStore((s) => s.activeIndicatorIds.length);
-  const instrument = useChartStore((s) => s.getSelectedInstrument());
+  const instrumentId = useChartStore((s) => s.instrumentId);
   const timeframe = useChartStore((s) => s.timeframe);
+  const instruments = useMarketStore((s) => s.instruments);
+  const candles = useMarketStore((s) => s.candles);
+  const candlesCount = candles.length;
+  const replayActive = useReplayStore((s) => s.active);
+  const replayCutTime = useReplayStore((s) => s.cutTime);
+  const replayVisibleCount =
+    replayActive && replayCutTime !== null
+      ? getVisibleCandlesForReplay(candles, replayActive, replayCutTime).length
+      : candlesCount;
+  const candlesCached = useMarketStore((s) => s.candlesCached);
+  const dataSource = useMarketStore((s) => s.dataSource);
+  const wsState = useMarketStore((s) => s.wsState);
+  const oandaStreamStatus = useMarketStore((s) => s.oandaStreamStatus);
+  const backendHealth = useMarketStore((s) => s.backendHealth);
+  const backendChecked = useMarketStore((s) => s.backendChecked);
+  const activeIndicators = useIndicatorStore((s) => s.activeIndicators);
+  const enabledIndicatorsCount = activeIndicators.filter((i) => i.enabled).length;
 
-  const [utcTime, setUtcTime] = useState(() => formatUtcClock(new Date()));
-  const [wsState, setWsState] = useState<WsConnectionState>('connecting');
-  const [oandaStreamConnected, setOandaStreamConnected] = useState(false);
+  const [utcNow, setUtcNow] = useState(() => formatUtcClock(new Date()));
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setUtcTime(formatUtcClock(new Date()));
+      setUtcNow(formatUtcClock(new Date()));
     }, 1000);
-
-    const unsubState = marketWsClient.subscribeState(setWsState);
-    const unsubMsg = marketWsClient.subscribe((msg) => {
-      if (msg.type === 'status') {
-        setOandaStreamConnected(msg.oandaStreamConnected);
-      }
-    });
-
-    return () => {
-      window.clearInterval(timer);
-      unsubState();
-      unsubMsg();
-    };
+    return () => window.clearInterval(timer);
   }, []);
 
-  const modeLabel =
-    dataSourceMode === 'oanda-live'
-      ? 'OANDA Live'
-      : dataSourceMode === 'oanda-practice'
-        ? 'OANDA Practice'
-        : dataSourceMode === 'mock-dev'
-          ? 'Mock Dev Mode (Configure .env for OANDA)'
-          : candlesError
-            ? 'Backend Unavailable'
-            : 'Connecting to Market API...';
+  const meta = instruments.find((i) => i.id === instrumentId) ?? findInstrumentMeta(instrumentId);
+  const tf = getTimeframeConfig(timeframe);
 
-  const modeColor =
-    dataSourceMode === 'oanda-live'
-      ? 'text-emerald-400'
-      : dataSourceMode === 'oanda-practice'
-        ? 'text-sky-400'
-        : dataSourceMode === 'mock-dev'
-          ? 'text-amber-300'
-          : candlesError
-            ? 'text-rose-400'
-            : 'text-[#b2b5be]';
+  const dataBadge =
+    dataSource === 'oanda-live'
+      ? { label: 'OANDA LIVE', dot: 'bg-emerald-400', text: 'text-emerald-400' }
+      : dataSource === 'oanda-practice'
+        ? { label: 'OANDA PRACTICE', dot: 'bg-sky-400', text: 'text-sky-300' }
+        : { label: 'DEV MOCK — NO OANDA CREDS', dot: 'bg-amber-400', text: 'text-amber-400' };
 
-  const wsLabel =
-    wsState === 'connected'
-      ? 'WS: Connected'
-      : wsState === 'reconnecting'
-        ? 'WS: Reconnecting...'
-        : 'WS: Connecting...';
+  const streamLabel =
+    wsState !== 'connected'
+      ? `WS ${wsState}`
+      : oandaStreamStatus === 'connected'
+        ? 'Stream Live'
+        : oandaStreamStatus === 'connecting' || oandaStreamStatus === 'reconnecting'
+          ? `Stream ${oandaStreamStatus}`
+          : oandaStreamStatus === 'unconfigured'
+            ? 'WS Ready (No OANDA Key)'
+            : 'Stream Idle';
 
-  const wsColor =
-    wsState === 'connected' ? 'text-emerald-400' : 'text-amber-300';
+  const streamTextColor =
+    wsState !== 'connected'
+      ? 'text-amber-400'
+      : oandaStreamStatus === 'connected'
+        ? 'text-emerald-400'
+        : oandaStreamStatus === 'reconnecting'
+          ? 'text-amber-400'
+          : 'text-[#787b86]';
 
   return (
-    <footer className="flex h-7 shrink-0 items-center justify-between border-t border-[#2a2e39] bg-[#1e222d] px-3 text-[11px] text-[#787b86] select-none">
-      <div className="flex items-center gap-3">
-        <div className={`flex items-center gap-1.5 ${modeColor}`}>
-          <Database className="h-3 w-3" />
-          <span className="font-medium">{modeLabel}</span>
-        </div>
+    <footer className="h-6 shrink-0 border-t border-white/25 bg-black px-3 flex items-center justify-between text-[11px] text-[#787b86]">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className={`inline-flex items-center gap-1.5 font-medium ${dataBadge.text}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${dataBadge.dot}`} />
+          {dataBadge.label}
+        </span>
 
-        <span className="hidden h-3.5 w-px bg-[#2a2e39] sm:inline-block" />
+        <span className="hidden sm:inline text-[#2c2c32]">|</span>
 
-        <div className={`hidden items-center gap-1.5 sm:flex ${wsColor}`}>
+        <span className={`hidden sm:inline-flex items-center gap-1 ${streamTextColor}`}>
           <Radio className="h-3 w-3" />
-          <span>{wsLabel}</span>
-          {wsState === 'connected' && (
-            <span className="text-[#787b86]">
-              ({oandaStreamConnected ? 'Stream Active' : 'Stream Idle'})
-            </span>
+          {streamLabel}
+        </span>
+
+        <span className="hidden md:inline text-[#2c2c32]">|</span>
+
+        <span className="hidden md:inline-flex items-center gap-1">
+          <Activity className="h-3 w-3 text-[#555760]" />
+          {backendChecked ? (
+            backendHealth ? (
+              <span className="text-emerald-400">
+                API Online (P{backendHealth.phase} · {backendHealth.oandaEnv})
+              </span>
+            ) : (
+              <span className="text-rose-400">API Offline</span>
+            )
+          ) : (
+            <span>Checking API...</span>
           )}
-        </div>
+        </span>
       </div>
 
-      <div className="flex items-center gap-3 tabular-nums">
-        <span className="hidden md:inline">
-          {instrument.id} · {timeframe} · {candleCount} candles
+      <div className="flex items-center gap-3 shrink-0 font-mono-num">
+        <span className="hidden md:inline text-[#787b86]">
+          {meta ? `${meta.displayName} (${meta.category.toUpperCase()})` : instrumentId} ·{' '}
+          {tf.granularity} ·{' '}
+          {replayActive && replayCutTime !== null
+            ? `${replayVisibleCount}/${candlesCount} bars (Replay)`
+            : `${candlesCount} bars`}
+          {candlesCached ? ' (cached)' : ''}
         </span>
-        <span className="hidden h-3.5 w-px bg-[#2a2e39] md:inline-block" />
-        <span className="hidden lg:inline">
-          Indicators: {activeIndicatorCount} (Clean Default)
+        <span className="hidden lg:inline-flex items-center gap-1 text-[#787b86]">
+          <Database className="h-3 w-3 text-[#555760]" />
+          {activeIndicators.length === 0
+            ? 'Indicators: 0 (Clean Default)'
+            : `Indicators: ${activeIndicators.length} (${enabledIndicatorsCount} active)`}
         </span>
-        <span className="hidden h-3.5 w-px bg-[#2a2e39] lg:inline-block" />
-        <span className="text-[#b2b5be]">{utcTime}</span>
+        <span className="text-slate-300">{utcNow}</span>
       </div>
     </footer>
   );

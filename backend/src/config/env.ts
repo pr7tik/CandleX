@@ -1,137 +1,105 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { z } from 'zod';
-import type { DataSourceMode } from '@charting/shared';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Load root .env first, then fallback to local backend/.env if present
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-const stripOuterQuotes = (value: string): string => {
-  const trimmed = value.trim();
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
-    return trimmed.slice(1, -1).trim();
+// Load root .env first if present, falling back to backend/.env (skip in unit tests)
+if (process.env.NODE_ENV !== 'test') {
+  const candidateEnvPaths = [
+    path.resolve(__dirname, '../../../.env'),
+    path.resolve(__dirname, '../../.env'),
+    path.resolve(process.cwd(), '.env'),
+  ];
+
+  for (const envPath of candidateEnvPaths) {
+    if (fs.existsSync(envPath)) {
+      dotenv.config({ path: envPath });
+      break;
+    }
   }
-  return trimmed;
-};
+}
 
-const normalizeOandaToken = (value: string): string =>
-  stripOuterQuotes(value).replace(/^bearer\s+/i, '').trim();
+function parseOriginsList(raw: string): string[] {
+  return raw
+    .split(',')
+    .map((entry) => entry.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+const DEV_DEFAULT_JWT_SECRET = 'candlex-dev-secret-change-in-production-min-32-chars';
+const EXAMPLE_PLACEHOLDER_JWT_SECRETS = new Set([
+  DEV_DEFAULT_JWT_SECRET,
+  'replace-with-a-long-random-secret-at-least-32-chars',
+]);
+
+export function isValidProductionJwtSecret(secret: string): boolean {
+  const trimmed = secret.trim();
+  return trimmed.length >= 32 && !EXAMPLE_PLACEHOLDER_JWT_SECRETS.has(trimmed);
+}
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
-  OANDA_ENV: z
-    .preprocess(
-      (val) => (typeof val === 'string' && val.trim() !== '' ? val.trim().toLowerCase() : undefined),
-      z.enum(['practice', 'live']).default('practice'),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  FRONTEND_ORIGIN: z
+    .string()
+    .default('http://localhost:5173')
+    .refine(
+      (val) =>
+        parseOriginsList(val).every((item) => {
+          try {
+            const parsedUrl = new URL(item);
+            return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:';
+          } catch {
+            return false;
+          }
+        }),
+      'FRONTEND_ORIGIN must be one or more comma-separated http/https URLs',
     ),
+  OANDA_ENV: z.enum(['practice', 'live']).default('practice'),
   OANDA_API_TOKEN: z.string().optional().default(''),
-  OANDA_API_KEY: z.string().optional().default(''),
   OANDA_ACCOUNT_ID: z.string().optional().default(''),
+  DATABASE_URL: z.string().optional().default(''),
+  DATABASE_SSL: z
+    .string()
+    .optional()
+    .default('auto')
+    .transform((v) => {
+      const normalized = v.trim().toLowerCase();
+      if (normalized === 'true' || normalized === '1') return true as const;
+      if (normalized === 'false' || normalized === '0') return false as const;
+      return 'auto' as const;
+    }),
+  JWT_SECRET: z.string().optional().default(DEV_DEFAULT_JWT_SECRET),
+  JWT_EXPIRES_IN: z.string().optional().default('7d'),
 });
 
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
-  console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
+  console.error('[env] Invalid environment configuration:', parsed.error.flatten().fieldErrors);
   process.exit(1);
 }
 
-const raw = parsed.data;
+if (
+  parsed.data.NODE_ENV === 'production' &&
+  !isValidProductionJwtSecret(parsed.data.JWT_SECRET)
+) {
+  console.error(
+    '[env] Fatal: JWT_SECRET must be set to a unique secret of at least 32 characters in production.',
+  );
+  process.exit(1);
+}
 
-const tokenFromPrimary = normalizeOandaToken(raw.OANDA_API_TOKEN);
-const tokenFromFallback = normalizeOandaToken(raw.OANDA_API_KEY);
-const rawToken = tokenFromPrimary || tokenFromFallback;
-const rawAccountId = stripOuterQuotes(raw.OANDA_ACCOUNT_ID);
-
-export const oandaTokenSource: 'OANDA_API_TOKEN' | 'OANDA_API_KEY' | 'none' =
-  tokenFromPrimary
-    ? 'OANDA_API_TOKEN'
-    : tokenFromFallback
-      ? 'OANDA_API_KEY'
-      : 'none';
-
-const hasPlaceholderToken =
-  !rawToken ||
-  rawToken.includes('your_oanda_v20') ||
-  !rawAccountId ||
-  rawAccountId.includes('your_oanda_account');
-
-export const oandaConfigured = !hasPlaceholderToken;
-
-export const dataSourceMode: DataSourceMode = !oandaConfigured
-  ? 'mock-dev'
-  : raw.OANDA_ENV === 'live'
-    ? 'oanda-live'
-    : 'oanda-practice';
-
-export const OANDA_REST_URLS = {
-  practice: 'https://api-fxpractice.oanda.com',
-  live: 'https://api-fxtrade.oanda.com',
-} as const;
-
-export const OANDA_STREAM_URLS = {
-  practice: 'https://stream-fxpractice.oanda.com',
-  live: 'https://stream-fxtrade.oanda.com',
-} as const;
-
-const DEFAULT_DEV_CORS_ORIGIN = 'http://localhost:5173';
-const DEFAULT_PROD_CORS_ORIGINS = [
-  'https://candlex-v1.pages.dev',
-  'http://localhost:5173',
-] as const;
-
-const parseCorsOrigins = (
-  rawCorsOrigin: string,
-  nodeEnv: 'development' | 'production' | 'test',
-): { corsOrigins: string[]; corsAllowAll: boolean } => {
-  const entries = rawCorsOrigin
-    .split(',')
-    .map((entry) => stripOuterQuotes(entry).replace(/\/+$/, ''))
-    .filter(Boolean);
-
-  if (entries.includes('*')) {
-    return { corsOrigins: ['*'], corsAllowAll: true };
-  }
-
-  const originSet = new Set(entries);
-  if (
-    nodeEnv === 'production' &&
-    (originSet.size === 0 ||
-      (originSet.size === 1 && originSet.has(DEFAULT_DEV_CORS_ORIGIN)))
-  ) {
-    for (const origin of DEFAULT_PROD_CORS_ORIGINS) {
-      originSet.add(origin);
-    }
-  }
-
-  return {
-    corsOrigins: Array.from(originSet),
-    corsAllowAll: false,
-  };
-};
-
-const { corsOrigins, corsAllowAll } = parseCorsOrigins(
-  raw.CORS_ORIGIN,
-  raw.NODE_ENV,
-);
+const allowedOrigins = parseOriginsList(parsed.data.FRONTEND_ORIGIN);
 
 export const env = {
-  nodeEnv: raw.NODE_ENV,
-  port: raw.PORT,
-  corsOrigin: raw.CORS_ORIGIN,
-  corsOrigins,
-  corsAllowAll,
-  oandaEnv: raw.OANDA_ENV,
-  oandaApiToken: oandaConfigured ? rawToken : '',
-  oandaAccountId: oandaConfigured ? rawAccountId : '',
-  oandaRestBaseUrl: OANDA_REST_URLS[raw.OANDA_ENV],
-  oandaStreamBaseUrl: OANDA_STREAM_URLS[raw.OANDA_ENV],
+  ...parsed.data,
+  FRONTEND_ORIGIN: allowedOrigins[0] ?? 'http://localhost:5173',
+  allowedOrigins,
+  oandaConfigured: Boolean(parsed.data.OANDA_API_TOKEN.trim() && parsed.data.OANDA_ACCOUNT_ID.trim()),
+  dbConfigured: Boolean(parsed.data.DATABASE_URL.trim()),
 } as const;

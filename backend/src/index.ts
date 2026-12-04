@@ -1,78 +1,58 @@
 import http from 'node:http';
 import { createApp } from './app.js';
-import {
-  dataSourceMode,
-  env,
-  oandaConfigured,
-  oandaTokenSource,
-} from './config/env.js';
+import { env } from './config/env.js';
 import { logger } from './config/logger.js';
-import { oandaClient } from './modules/oanda/oanda.client.js';
-import { oandaStream } from './modules/oanda/oanda.stream.js';
-import { attachWebSocketServer } from './modules/ws/ws.server.js';
+import { runMigrations } from './db/migrate.js';
+import { closePool } from './db/pool.js';
+import { setupWebSocketServer, type WsServerController } from './ws/wsServer.js';
 
-const app = createApp();
-const server = http.createServer(app);
-const wss = attachWebSocketServer(server);
+let wsController: WsServerController | null = null;
 
-server.listen(env.port, () => {
-  logger.info(
-    {
-      port: env.port,
-      mode: dataSourceMode,
-      corsOrigins: env.corsOrigins,
-      oandaEnv: env.oandaEnv,
-      oandaConfigured,
-      oandaTokenSource,
-    },
-    'Backend API & WebSocket server listening',
-  );
-
-  if (oandaTokenSource === 'OANDA_API_KEY') {
-    logger.warn(
-      'Loaded OANDA credentials from OANDA_API_KEY fallback; prefer OANDA_API_TOKEN',
-    );
-  }
-
-  if (oandaConfigured) {
-    void oandaClient.diagnoseConnection(true).then((diagnostic) => {
-      if (diagnostic.status === 'VALID') {
-        logger.info(
-          {
-            oandaEnv: diagnostic.configuredEnv,
-            restBaseUrl: diagnostic.restBaseUrl,
-            diagnosticStatus: diagnostic.status,
-          },
-          diagnostic.message,
-        );
-      } else {
-        logger.error(
-          {
-            oandaEnv: diagnostic.configuredEnv,
-            restBaseUrl: diagnostic.restBaseUrl,
-            diagnosticStatus: diagnostic.status,
-            configuredEnvHttpStatus: diagnostic.configuredEnvHttpStatus,
-            alternateEnvHttpStatus: diagnostic.alternateEnvHttpStatus,
-            oandaErrorMessage: diagnostic.oandaErrorMessage,
-            tokenFormatOk: diagnostic.tokenFormatOk,
-            accountIdFormatOk: diagnostic.accountIdFormatOk,
-          },
-          diagnostic.message,
-        );
-      }
-    });
-  }
+const app = createApp({
+  getLiveQuote: (instrument) => wsController?.hub.getLatestQuote(instrument),
 });
+const server = http.createServer(app);
+wsController = setupWebSocketServer(server);
 
-const shutdown = (signal: string) => {
-  logger.info({ signal }, 'Shutting down server...');
-  oandaStream.stop();
-  wss.close();
-  server.close(() => {
-    logger.info('HTTP & WS servers closed');
-    process.exit(0);
+async function start(): Promise<void> {
+  if (env.dbConfigured) {
+    try {
+      await runMigrations();
+    } catch (err) {
+      logger.error('Failed to run startup database migrations', {
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  server.listen(env.PORT, () => {
+    logger.info('CandleX backend listening', {
+      port: env.PORT,
+      nodeEnv: env.NODE_ENV,
+      oandaEnv: env.OANDA_ENV,
+      oandaConfigured: env.oandaConfigured,
+      dbConfigured: env.dbConfigured,
+    });
   });
-};
+}
+
+void start();
+
+function shutdown(signal: string): void {
+  logger.info('Received shutdown signal', { signal });
+  const closeWs = wsController ? wsController.close() : Promise.resolve();
+  void closeWs
+    .finally(() => closePool())
+    .finally(() => {
+      server.close((err) => {
+        if (err) {
+          logger.error('Error during HTTP server shutdown', { message: err.message });
+          process.exit(1);
+        }
+        process.exit(0);
+      });
+    });
+}
 
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));

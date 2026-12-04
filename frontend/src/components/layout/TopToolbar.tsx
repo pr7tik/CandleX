@@ -1,168 +1,140 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
+  AreaChart,
+  BarChart2,
   CandlestickChart,
   ChevronDown,
-  LayoutGrid,
-  PanelLeft,
+  Layers,
   PanelRight,
-  Save,
+  RotateCcw,
   Search,
   Settings,
+  SlidersHorizontal,
 } from 'lucide-react';
-import { TIMEFRAMES, type ChartType } from '@charting/shared';
-import { useChartStore } from '../../stores/chart.store';
-import { useSettingsStore } from '../../stores/settings.store';
+import { TIMEFRAMES, findInstrumentMeta, type ChartType } from '@candlex/shared';
+import { useChartStore } from '../../stores/useChartStore';
+import { useIndicatorStore } from '../../stores/useIndicatorStore';
+import { useMarketStore } from '../../stores/useMarketStore';
+import { useReplayStore } from '../../stores/useReplayStore';
+import { LayoutMenu } from '../auth/LayoutMenu';
+import { ProfileMenu } from '../auth/ProfileMenu';
 
-const CHART_TYPES: ReadonlyArray<{ id: ChartType; label: string }> = [
-  { id: 'candlestick', label: 'Candles' },
-  { id: 'bar', label: 'Bars' },
-  { id: 'line', label: 'Line' },
-  { id: 'area', label: 'Area' },
-  { id: 'heikin_ashi', label: 'Heikin Ashi' },
+function ReplayToolbarIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.35}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M8.5 4.5 3 9l5.5 4.5V4.5Z" />
+      <path d="M15 4.5 9.5 9l5.5 4.5V4.5Z" />
+    </svg>
+  );
+}
+
+const CHART_TYPE_OPTIONS: Array<{
+  id: ChartType;
+  label: string;
+  Icon: typeof CandlestickChart;
+}> = [
+  { id: 'candlestick', label: 'Candlestick', Icon: CandlestickChart },
+  { id: 'bar', label: 'OHLC Bars', Icon: BarChart2 },
+  { id: 'line', label: 'Line', Icon: Activity },
+  { id: 'area', label: 'Area', Icon: AreaChart },
+  { id: 'heikin_ashi', label: 'Heikin Ashi', Icon: CandlestickChart },
 ];
 
 export function TopToolbar() {
-  const instruments = useChartStore((s) => s.instruments);
-  const selectedInstrumentId = useChartStore((s) => s.selectedInstrumentId);
+  const instrumentId = useChartStore((s) => s.instrumentId);
   const timeframe = useChartStore((s) => s.timeframe);
   const chartType = useChartStore((s) => s.chartType);
-  const leftSidebarOpen = useChartStore((s) => s.leftSidebarOpen);
+  const autoScale = useChartStore((s) => s.settings.autoScale);
   const rightSidebarOpen = useChartStore((s) => s.rightSidebarOpen);
-  const activeIndicatorCount = useChartStore((s) => s.activeIndicatorIds.length);
-  const instrument = useChartStore((s) => s.getSelectedInstrument());
-
-  const setInstrument = useChartStore((s) => s.setInstrument);
   const setTimeframe = useChartStore((s) => s.setTimeframe);
   const setChartType = useChartStore((s) => s.setChartType);
-  const toggleLeftSidebar = useChartStore((s) => s.toggleLeftSidebar);
   const toggleRightSidebar = useChartStore((s) => s.toggleRightSidebar);
-  const setSettingsModalOpen = useSettingsStore((s) => s.setModalOpen);
+  const setSearchModalOpen = useChartStore((s) => s.setSearchModalOpen);
+  const setSettingsModalOpen = useChartStore((s) => s.setSettingsModalOpen);
+  const toggleAutoScale = useChartStore((s) => s.toggleAutoScale);
+  const resetChartView = useChartStore((s) => s.resetChartView);
 
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const replayActive = useReplayStore((s) => s.active);
+  const startReplay = useReplayStore((s) => s.startReplay);
+  const exitReplay = useReplayStore((s) => s.exitReplay);
+
+  const activeIndicatorsCount = useIndicatorStore((s) => s.activeIndicators.length);
+  const setIndicatorManagerOpen = useIndicatorStore((s) => s.setManagerModalOpen);
+
+  const instruments = useMarketStore((s) => s.instruments);
+  const meta = instruments.find((i) => i.id === instrumentId) ?? findInstrumentMeta(instrumentId);
+
+  const [chartTypeMenuOpen, setChartTypeMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const handleOutsideClick = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setPickerOpen(false);
+    if (!chartTypeMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setChartTypeMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
+    window.addEventListener('mousedown', handleClickOutside);
+    return () => window.removeEventListener('mousedown', handleClickOutside);
+  }, [chartTypeMenuOpen]);
 
-  const filteredInstruments = instruments.filter((inst) => {
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      inst.displayName.toLowerCase().includes(q) ||
-      inst.id.toLowerCase().includes(q) ||
-      inst.description.toLowerCase().includes(q) ||
-      inst.category.toLowerCase().includes(q)
-    );
-  });
+  const activeChartTypeMeta =
+    CHART_TYPE_OPTIONS.find((opt) => opt.id === chartType) ?? CHART_TYPE_OPTIONS[0];
+  const ActiveChartIcon = activeChartTypeMeta.Icon;
 
   return (
-    <header className="flex h-11 shrink-0 items-center justify-between border-b border-[#2a2e39] bg-[#1e222d] px-2 select-none">
-      <div className="flex items-center gap-1.5 overflow-x-auto">
+    <header className="h-12 shrink-0 border-b border-white/25 bg-black px-1.5 flex items-center justify-between gap-1 overflow-visible">
+      {/* Left Cluster: Profile Logo, Brand, Redesigned Search Bar, Timeframes, Chart Type */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        <ProfileMenu />
+
+        <div className="flex items-center gap-1.5 px-1">
+          <img
+            src="/assets/candlex-logo.png"
+            alt="CandleX"
+            draggable={false}
+            className="h-7 w-7 object-contain"
+          />
+          <span className="text-base font-bold tracking-tight text-white">CandleX</span>
+        </div>
+
+        <div className="h-5 w-px bg-[#26262c] mx-0.5" />
+
         <button
           type="button"
-          onClick={toggleLeftSidebar}
-          title={leftSidebarOpen ? 'Collapse Drawing Toolbar' : 'Expand Drawing Toolbar'}
-          className={`flex h-7 w-7 items-center justify-center rounded transition-colors ${
-            leftSidebarOpen
-              ? 'text-[#d1d4dc] hover:bg-[#2a2e39]'
-              : 'text-[#787b86] hover:bg-[#2a2e39] hover:text-[#d1d4dc]'
-          }`}
+          onClick={() => setSearchModalOpen(true)}
+          data-testid="instrument-search-trigger"
+          title="Search instruments"
+          className="group inline-flex w-[250px] items-center justify-between gap-2.5 rounded-[14px] border border-white/15 bg-black px-3.5 py-1.5 text-sm text-white transition-all hover:border-white/35 hover:bg-white/[0.06]"
         >
-          <PanelLeft className="h-4 w-4" />
+          <span className="flex items-center gap-2 min-w-0">
+            <Search className="h-4 w-4 shrink-0 text-white/80 transition-transform group-hover:scale-110 group-hover:text-white" />
+            <span className="font-semibold tracking-tight text-white truncate">
+              {(meta?.displayName ?? instrumentId).replace(/\//g, '')}
+            </span>
+          </span>
+          <span className="flex items-center gap-1.5 shrink-0">
+            <span className="rounded-[10px] bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/75 border border-white/15">
+              {meta?.category ?? 'fx'}
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 text-white/50 group-hover:text-white transition-colors" />
+          </span>
         </button>
 
-        <div className="flex items-center gap-1.5 pr-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded bg-[#2962ff] text-xs font-bold text-white">
-            CF
-          </div>
-          <span className="hidden text-xs font-semibold tracking-wide text-[#d1d4dc] sm:inline">
-            ChartFlow
-          </span>
-        </div>
+        <div className="h-5 w-px bg-[#26262c] mx-0.5" />
 
-        <div className="h-5 w-px bg-[#2a2e39]" />
-
-        {/* Instrument Search Selector */}
-        <div ref={dropdownRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setPickerOpen((o) => !o)}
-            className="flex h-7 items-center gap-1.5 rounded px-2 text-xs font-semibold text-[#d1d4dc] hover:bg-[#2a2e39]"
-          >
-            <Search className="h-3.5 w-3.5 text-[#787b86]" />
-            <span>{instrument.displayName}</span>
-            <span className="hidden rounded bg-[#2a2e39] px-1 py-0.5 text-[10px] font-normal text-[#9598a1] md:inline">
-              {instrument.category}
-            </span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#787b86]" />
-          </button>
-
-          {pickerOpen && (
-            <div className="fixed top-11 left-12 z-50 w-72 rounded-md border border-[#2a2e39] bg-[#1e222d] shadow-xl">
-              <div className="border-b border-[#2a2e39] p-2">
-                <div className="flex items-center gap-2 rounded bg-[#131722] px-2 py-1.5">
-                  <Search className="h-3.5 w-3.5 text-[#787b86]" />
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search Forex, Metals, Crypto..."
-                    autoFocus
-                    className="w-full bg-transparent text-xs text-[#d1d4dc] placeholder-[#787b86] outline-none"
-                  />
-                </div>
-              </div>
-              <div className="max-h-72 overflow-y-auto py-1">
-                {filteredInstruments.map((inst) => {
-                  const active = inst.id === selectedInstrumentId;
-                  return (
-                    <button
-                      key={inst.id}
-                      type="button"
-                      onClick={() => {
-                        setInstrument(inst.id);
-                        setPickerOpen(false);
-                        setQuery('');
-                      }}
-                      className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs transition-colors ${
-                        active
-                          ? 'bg-[#2962ff]/20 text-white'
-                          : 'text-[#d1d4dc] hover:bg-[#2a2e39]'
-                      }`}
-                    >
-                      <div>
-                        <div className="font-semibold">{inst.displayName}</div>
-                        <div className="text-[11px] text-[#787b86]">{inst.description}</div>
-                      </div>
-                      <span className="rounded bg-[#131722] px-1.5 py-0.5 text-[10px] text-[#9598a1]">
-                        {inst.category}
-                      </span>
-                    </button>
-                  );
-                })}
-                {filteredInstruments.length === 0 && (
-                  <div className="px-3 py-4 text-center text-xs text-[#787b86]">
-                    No matching instruments
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="h-5 w-px bg-[#2a2e39]" />
-
-        {/* All 9 Timeframes */}
-        <nav aria-label="Timeframes" className="flex items-center gap-0.5">
+        {/* 9 Supported Timeframes */}
+        <nav aria-label="Timeframes" className="flex items-center gap-0">
           {TIMEFRAMES.map((tf) => {
             const active = tf.id === timeframe;
             return (
@@ -170,11 +142,11 @@ export function TopToolbar() {
                 key={tf.id}
                 type="button"
                 onClick={() => setTimeframe(tf.id)}
-                title={`${tf.label} (OANDA ${tf.oandaGranularity})`}
-                className={`h-7 rounded px-2 text-xs font-medium transition-colors ${
+                title={`${tf.label} (OANDA ${tf.granularity})`}
+                className={`rounded-md px-1.5 py-1 text-sm text-white transition-colors ${
                   active
-                    ? 'bg-[#2962ff]/20 text-[#2962ff]'
-                    : 'text-[#b2b5be] hover:bg-[#2a2e39] hover:text-white'
+                    ? 'bg-[#24242b] font-semibold'
+                    : 'font-medium hover:bg-[#16161a]'
                 }`}
               >
                 {tf.label}
@@ -183,76 +155,140 @@ export function TopToolbar() {
           })}
         </nav>
 
-        <div className="h-5 w-px bg-[#2a2e39]" />
+        <div className="h-5 w-px bg-[#26262c] mx-0.5" />
 
         {/* Chart Type Selector */}
-        <div className="flex h-7 items-center gap-1 rounded px-1.5 text-xs text-[#d1d4dc] hover:bg-[#2a2e39]">
-          <CandlestickChart className="h-3.5 w-3.5 text-[#26a69a]" />
-          <select
-            aria-label="Chart Type"
-            value={chartType}
-            onChange={(e) => setChartType(e.target.value as ChartType)}
-            className="cursor-pointer bg-transparent text-xs text-[#d1d4dc] outline-none"
+        <div className="relative" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setChartTypeMenuOpen((prev) => !prev)}
+            data-testid="chart-type-trigger"
+            title="Select Chart Type"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm font-medium text-[#e5e7eb] transition-colors hover:bg-[#16161a]"
           >
-            {CHART_TYPES.map((ct) => (
-              <option key={ct.id} value={ct.id} className="bg-[#1e222d] text-[#d1d4dc]">
-                {ct.label}
-              </option>
-            ))}
-          </select>
+            <ActiveChartIcon className="h-4 w-4 text-[#a3a6b0]" />
+            <span>{activeChartTypeMeta.label}</span>
+            <ChevronDown className="h-4 w-4 text-[#8e929e]" />
+          </button>
+
+          {chartTypeMenuOpen && (
+            <div className="absolute left-0 top-9 z-40 w-44 rounded-md border border-[#242429] bg-[#0b0b0d] py-1 shadow-2xl">
+              {CHART_TYPE_OPTIONS.map((opt) => {
+                const OptIcon = opt.Icon;
+                const active = opt.id === chartType;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setChartType(opt.id);
+                      setChartTypeMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs transition-colors ${
+                      active
+                        ? 'bg-[#1c1c21] text-white font-medium'
+                        : 'text-[#b2b5be] hover:bg-[#16161a] hover:text-white'
+                    }`}
+                  >
+                    <OptIcon className="h-4 w-4" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-
-        <div className="h-5 w-px bg-[#2a2e39]" />
-
-        {/* Indicators Button — Scheduled for Phase 6 */}
-        <button
-          type="button"
-          disabled
-          title="Custom Indicator Engine & Library — Scheduled for Phase 6 (0 indicators enabled by default)"
-          className="flex h-7 cursor-not-allowed items-center gap-1.5 rounded px-2 text-xs text-[#787b86] opacity-75"
-        >
-          <Activity className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Indicators ({activeIndicatorCount})</span>
-          <span className="rounded bg-[#2a2e39] px-1 text-[9px] text-[#9598a1]">P6</span>
-        </button>
       </div>
 
-      <div className="flex items-center gap-1">
+      {/* Right Cluster: Scale controls, Phase-gated modules, Settings, Right Sidebar */}
+      <div className="flex items-center gap-0.5 shrink-0">
+        <button
+          type="button"
+          onClick={toggleAutoScale}
+          title="Toggle auto-fit right price scale"
+          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm transition-colors ${
+            autoScale
+              ? 'bg-[#24242b] text-white font-medium'
+              : 'text-[#a3a6b0] hover:bg-[#16161a] hover:text-white'
+          }`}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          <span className="hidden sm:inline">Auto Scale</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={resetChartView}
+          title="Reset price and time scales"
+          className="inline-flex items-center justify-center rounded-md p-1 text-[#a3a6b0] hover:bg-[#16161a] hover:text-white"
+        >
+          <RotateCcw className="h-4 w-4" />
+        </button>
+
+        <div className="h-5 w-px bg-[#26262c] mx-0.5" />
+
+        <button
+          type="button"
+          onClick={() => (replayActive ? exitReplay() : startReplay())}
+          data-testid="bar-replay-trigger"
+          title={replayActive ? 'Exit Bar Replay' : 'Start Bar Replay (choose start candle & play at 1x = 1 bar/sec)'}
+          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm font-medium transition-colors ${
+            replayActive
+              ? 'bg-[#24242b] text-white'
+              : 'text-[#d1d4dc] hover:bg-[#16161a] hover:text-white'
+          }`}
+        >
+          <ReplayToolbarIcon className="h-[18px] w-[18px]" />
+          <span className="hidden sm:inline">Replay</span>
+        </button>
+
+        <div className="h-5 w-px bg-[#26262c] mx-0.5" />
+
+        <button
+          type="button"
+          onClick={() => setIndicatorManagerOpen(true)}
+          data-testid="indicators-trigger"
+          title="Indicators & Custom TypeScript/JS Scripts"
+          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm font-medium transition-colors ${
+            activeIndicatorsCount > 0
+              ? 'bg-[#24242b] text-white'
+              : 'text-[#d1d4dc] hover:bg-[#16161a] hover:text-white'
+          }`}
+        >
+          <Layers className="h-4 w-4" />
+          <span className="hidden md:inline">Indicators</span>
+          {activeIndicatorsCount > 0 && (
+            <span className="rounded bg-[#2a2a32] px-1.5 text-[11px] font-semibold text-white">
+              {activeIndicatorsCount}
+            </span>
+          )}
+        </button>
+
+        <LayoutMenu />
+
         <button
           type="button"
           onClick={() => setSettingsModalOpen(true)}
-          title="Chart Settings & Themes"
-          className="flex h-7 items-center gap-1 rounded px-2 text-xs text-[#d1d4dc] hover:bg-[#2a2e39]"
+          data-testid="chart-settings-trigger"
+          title="Chart Appearance Settings (Canvas background & candle colors)"
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm font-medium text-[#d1d4dc] transition-colors hover:bg-[#16161a] hover:text-white"
         >
-          <Settings className="h-3.5 w-3.5" />
-          <span className="hidden xl:inline">Settings</span>
+          <Settings className="h-4 w-4" />
+          <span className="hidden sm:inline">Settings</span>
         </button>
-
-        <button
-          type="button"
-          disabled
-          title="Saved Chart Layouts (PostgreSQL) — Scheduled for Phase 7"
-          className="flex h-7 cursor-not-allowed items-center gap-1 rounded px-2 text-xs text-[#787b86] opacity-75"
-        >
-          <LayoutGrid className="h-3.5 w-3.5" />
-          <Save className="h-3.5 w-3.5" />
-          <span className="hidden xl:inline">Layouts</span>
-          <span className="rounded bg-[#2a2e39] px-1 text-[9px] text-[#9598a1]">P7</span>
-        </button>
-
-        <div className="mx-1 h-5 w-px bg-[#2a2e39]" />
 
         <button
           type="button"
           onClick={toggleRightSidebar}
-          title={rightSidebarOpen ? 'Collapse Watchlist' : 'Expand Watchlist'}
-          className={`flex h-7 w-7 items-center justify-center rounded transition-colors ${
+          title={rightSidebarOpen ? 'Collapse watchlist sidebar' : 'Expand watchlist sidebar'}
+          className={`rounded-md p-1 transition-colors ${
             rightSidebarOpen
-              ? 'text-[#d1d4dc] hover:bg-[#2a2e39]'
-              : 'text-[#787b86] hover:bg-[#2a2e39] hover:text-[#d1d4dc]'
+              ? 'text-[#c4c7d0] hover:bg-[#18181d] hover:text-white'
+              : 'text-[#787b86] hover:bg-[#18181d] hover:text-white'
           }`}
+          aria-label="Toggle right sidebar"
         >
-          <PanelRight className="h-4 w-4" />
+          <PanelRight className="h-5 w-5" />
         </button>
       </div>
     </header>

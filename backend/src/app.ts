@@ -1,65 +1,74 @@
-import express from 'express';
 import cors from 'cors';
+import express from 'express';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
-import type { HealthResponse } from '@charting/shared';
-import { dataSourceMode, env, oandaConfigured } from './config/env.js';
-import { errorHandler } from './middleware/errorHandler.js';
-import { marketRouter } from './modules/market/market.routes.js';
-import { oandaClient } from './modules/oanda/oanda.client.js';
+import { env } from './config/env.js';
+import { logger } from './config/logger.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { marketRateLimiter, userApiRateLimiter } from './middleware/rateLimiter.js';
+import type { LiveQuoteLookup } from './oanda/quotesService.js';
+import { authRouter } from './routes/authRoutes.js';
+import { healthRouter } from './routes/healthRoutes.js';
+import { indicatorRouter } from './routes/indicatorRoutes.js';
+import { layoutRouter } from './routes/layoutRoutes.js';
+import { createMarketRouter } from './routes/marketRoutes.js';
+import { settingsRouter } from './routes/settingsRoutes.js';
+import { watchlistRouter } from './routes/watchlistRoutes.js';
 
-export function createApp() {
+export interface AppDependencies {
+  getLiveQuote?: LiveQuoteLookup;
+}
+
+export function createApp(deps?: AppDependencies) {
   const app = express();
 
-  const allowedOrigins = new Set(env.corsOrigins);
-
-  app.use(helmet());
+  app.set('trust proxy', 1);
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(
     cors({
-      origin(origin, callback) {
-        if (!origin) {
+      origin: (origin, callback) => {
+        if (env.NODE_ENV !== 'production' || !origin) {
           callback(null, true);
           return;
         }
-        const normalizedOrigin = origin.replace(/\/+$/, '');
-        if (env.corsAllowAll || allowedOrigins.has(normalizedOrigin)) {
-          callback(null, true);
-          return;
-        }
-        callback(null, false);
+        const normalized = origin.trim().replace(/\/+$/, '');
+        callback(null, env.allowedOrigins.includes(normalized));
       },
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '2mb' }));
 
-  app.use(
-    '/api',
-    rateLimit({
-      windowMs: 60 * 1000,
-      max: 180,
-      standardHeaders: true,
-      legacyHeaders: false,
-    }),
-  );
+  app.use((req, res, next) => {
+    const start = Date.now();
+    res.on('finish', () => {
+      logger.debug('HTTP request', {
+        method: req.method,
+        path: req.originalUrl,
+        status: res.statusCode,
+        durationMs: Date.now() - start,
+      });
+    });
+    next();
+  });
 
-  app.get('/api/health', (_req, res: express.Response<HealthResponse>) => {
+  app.get('/', (_req, res) => {
     res.json({
+      service: 'candlex-backend',
       status: 'ok',
-      mode: dataSourceMode,
-      oandaConfigured,
-      timestamp: Date.now(),
+      health: '/api/health',
     });
   });
 
-  app.get('/api/health/oanda', async (req, res) => {
-    const refresh = req.query.refresh === '1' || req.query.refresh === 'true';
-    const diagnostic = await oandaClient.diagnoseConnection(refresh);
-    res.json(diagnostic);
-  });
+  app.use('/api/health', healthRouter);
+  app.use('/api/market', marketRateLimiter, createMarketRouter(deps?.getLiveQuote));
+  app.use('/api/auth', authRouter);
+  app.use('/api/settings', userApiRateLimiter, settingsRouter);
+  app.use('/api/watchlists', userApiRateLimiter, watchlistRouter);
+  app.use('/api/indicators', userApiRateLimiter, indicatorRouter);
+  app.use('/api/layouts', userApiRateLimiter, layoutRouter);
 
-  app.use('/api', marketRouter);
-
+  app.use(notFoundHandler);
   app.use(errorHandler);
+
   return app;
 }

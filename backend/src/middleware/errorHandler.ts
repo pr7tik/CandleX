@@ -1,46 +1,38 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { ApiErrorResponse } from '@charting/shared';
 import { logger } from '../config/logger.js';
 
 export class AppError extends Error {
   public readonly statusCode: number;
-  public readonly code: string;
-  public readonly details?: unknown;
 
-  constructor(
-    message: string,
-    statusCode = 500,
-    code = 'INTERNAL_ERROR',
-    details?: unknown,
-  ) {
+  constructor(message: string, statusCode = 500) {
     super(message);
     this.statusCode = statusCode;
-    this.code = code;
-    this.details = details;
+    this.name = 'AppError';
   }
 }
 
+export function notFoundHandler(req: Request, res: Response): void {
+  res.status(404).json({
+    error: 'Not Found',
+    path: req.originalUrl,
+  });
+}
+
 export function errorHandler(
-  err: unknown,
-  _req: Request,
-  res: Response<ApiErrorResponse>,
+  err: Error,
+  req: Request,
+  res: Response,
   _next: NextFunction,
 ): void {
-  if (err instanceof AppError) {
-    if (err.statusCode >= 500) {
-      logger.error({ err, code: err.code }, err.message);
-    }
-    res.status(err.statusCode).json({
-      error: err.message,
-      code: err.code,
-      details: err.details,
-    });
-    return;
-  }
+  const statusCode = err instanceof AppError ? err.statusCode : 500;
+  logger.error('Request failed', {
+    method: req.method,
+    path: req.originalUrl,
+    statusCode,
+    message: err.message,
+  });
 
-  logger.error({ err }, 'Unhandled server error');
-  res.status(500).json({
-    error: 'An unexpected internal error occurred',
-    code: 'INTERNAL_ERROR',
+  res.status(statusCode).json({
+    error: statusCode >= 500 ? 'Internal Server Error' : err.message,
   });
 }
