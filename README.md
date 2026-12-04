@@ -1,392 +1,422 @@
-# CandleX V1 — Real-Time Market Analysis Terminal
+# CandleX V2 — Financial Charting & Market Analysis
 
-<p align="center">
-  <strong>A TradingView-inspired financial charting platform built for real-time market analysis.</strong>
-</p>
+**CandleX** is a web-based financial charting and market analysis platform designed to provide traders with a powerful, customizable environment for analysing financial markets.
 
-<p align="center">
-  <a href="https://candlex-v1.pages.dev/">Live Demo</a> •
-  <a href="https://github.com/pr7tik/CandleX">GitHub Repository</a>
-</p>
+Built around market data from OANDA, CandleX combines interactive financial charts, real-time price streaming, custom indicator development, historical market analysis, and personalized charting tools in a single platform.
+
+V2 expands the original V1 charting experience into a more complete platform, introducing user authentication, persistent data storage, advanced charting capabilities, historical market replay, and improved application security.
 
 ---
 
-## Overview
+## Live Deployment
 
-**CandleX** is a web-based financial charting and technical-analysis platform designed to provide traders with a clean, interactive environment for analyzing financial markets.
-
-Built with React, TypeScript, Node.js, WebSockets and TradingView Lightweight Charts, CandleX integrates with the OANDA v20 API to retrieve historical market data and stream live pricing updates.
-
-CandleX V1 focuses on building the core charting experience, real-time market data infrastructure, interactive chart tools and a custom technical indicator engine.
-
-> **Current release: CandleX V1 (Phases 1–6)**
->
-> V1 establishes the core platform. Additional features, improvements and unfinished development items are being targeted for V2.
-
-## Live Demo
-
-**Try CandleX V1:**
-
-https://candlex-v1.pages.dev/
-
-The deployed application uses OANDA practice market data.
+**Website:** https://candlex-v1.pages.dev/
 
 ---
 
-## V1 — Features (Phases 1–6)
+## What's New in V2
 
-### 1. Trading Terminal Interface
-- TradingView-inspired dark interface.
-- Interactive financial chart workspace.
-- Instrument selection and watchlist.
-- Customizable chart settings and themes.
-- Multiple chart controls and timeframes.
+CandleX V2 introduces several major improvements:
 
-### 2. OANDA Market Data Integration
-- Integration with the OANDA v20 REST API.
-- Historical candlestick data.
-- Instrument catalogue.
-- Support for practice and live API environments.
-- Backend-side API credential management.
-
-### 3. Real-Time Market Data
-- WebSocket-based pricing updates.
-- Shared OANDA pricing stream.
-- Live candle updates.
-- REST-based candle reconciliation.
-- Real-time market data synchronization.
-
-### 4. Multi-Timeframe Charting
-- Nine supported timeframes.
-- Interactive timeframe switching.
-- Historical candle loading.
-- Live updates across supported timeframes.
-- Interactive watchlist.
-
-### 5. Chart Drawing Engine
-- Custom chart drawing functionality.
-- Time-anchored and price-anchored drawings.
-- Interactive chart primitives.
-- Drawing and chart interaction controls.
-
-### 6. Technical Indicator Engine
-- Sandboxed Web Worker execution.
-- Custom technical indicator engine.
-- Built-in indicator library.
-- Monaco Editor integration for custom indicator development.
-
----
-
-## V2 — Development Roadmap
-
-V2 will focus on expanding CandleX beyond its initial charting capabilities.
-
-The following items represent the planned development backlog and may evolve as development progresses.
-
-### Planned Features
-
-| Feature | Planned improvements |
-|---|---|
-| User Authentication | Registration, login and secure sessions |
-| Database Integration | PostgreSQL-backed persistent storage |
-| Cloud Synchronization | Save and synchronize user preferences and chart layouts |
-| Advanced Indicators | Expand the built-in indicator library |
-| Custom Indicators | Improve custom indicator creation and management |
-| Drawing Tools | Additional drawing tools and customization |
-| Multi-Chart Layouts | Multiple charts in a single workspace |
-| Alerts & Notifications | Configurable market price alerts |
-| Watchlist Management | Persistent and customizable watchlists |
-| Performance | Improved rendering and data synchronization |
-
-### V2 Development Priorities
-
-- **Account management:** Introduce user accounts and persistent preferences.
-- **Workspace management:** Save chart configurations and layouts.
-- **Advanced analysis:** Expand indicator and drawing capabilities.
-- **User experience:** Improve terminal customization and usability.
-- **Reliability:** Improve error handling, testing and real-time data stability.
-
-### Current Development Status
-
-- [x] V1 Phase 1 — Monorepo setup and charting interface
-- [x] V1 Phase 2 — Backend and OANDA REST integration
-- [x] V1 Phase 3 — WebSocket pricing stream
-- [x] V1 Phase 4 — Multi-timeframe charting
-- [x] V1 Phase 5 — Drawing engine
-- [x] V1 Phase 6 — Technical indicator engine
-- [ ] V2 — Advanced features and further development
-
-*The V2 items are planned, not currently available in the V1 release.*
-
----
+- **Authentication:** User registration, sign-in, and personalized accounts.
+- **PostgreSQL Integration:** Persistent storage for user data, preferences, indicators, layouts, and watchlists.
+- **Live OANDA Streaming:** Real-time market price updates through WebSocket connections.
+- **Historical Market Data:** Historical OHLC candle data across supported instruments and timeframes.
+- **Watchlists & Redlist:** Create and manage personalized instrument lists.
+- **Drawing Tools:** Interactive chart annotations and technical drawing utilities.
+- **Custom Indicators:** Develop and execute custom indicators using JavaScript and TypeScript.
+- **Rate Limiting & API Security:** Request validation, rate limiting, and backend security improvements.
+- **Chart Layouts:** Save and manage personalized chart configurations.
+- **Bar Replay:** Analyse historical market movements using replay functionality.
+- **Improved Rendering:** Better chart rendering, price synchronization, and data handling.
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
-| Frontend | React 19 |
-| Language | TypeScript |
-| Charting | TradingView Lightweight Charts v5 |
-| Styling | Tailwind CSS v4 |
-| State Management | Zustand |
+| Frontend | React, TypeScript, Vite |
+| Backend | Node.js, Express, TypeScript |
+| Database | PostgreSQL (Neon) |
+| Market Data | OANDA API |
+| Real-time Communication | WebSockets |
+| Indicator Development | JavaScript / TypeScript |
 | Code Editor | Monaco Editor |
-| Backend | Node.js |
-| API Framework | Express 5 |
-| Real-Time Communication | WebSockets |
-| Market Data | OANDA v20 API |
-| Validation | Zod |
-| Frontend Build Tool | Vite |
-| Deployment | Cloudflare Pages |
+| Frontend Hosting | Cloudflare Pages |
 | Backend Hosting | Render |
-| Version Control | Git & GitHub |
+| Database Hosting | Neon PostgreSQL |
 
 ---
 
-## Project Architecture
-
-CandleX uses a monorepo architecture with three main workspaces.
+## Project Structure
 
 ```text
-CandleX/
-│
+CandleX V-2/
 ├── backend/
 │   ├── src/
+│   │   ├── auth/
+│   │   │   ├── authService.ts
+│   │   │   └── devAuthFallback.ts
 │   │   ├── config/
+│   │   │   ├── env.ts
+│   │   │   └── logger.ts
+│   │   ├── db/
+│   │   │   ├── migrations/
+│   │   │   │   ├── 001_initial_schema.sql
+│   │   │   │   └── 002_userid_and_avatar.sql
+│   │   │   ├── migrate.ts
+│   │   │   └── pool.ts
 │   │   ├── middleware/
-│   │   ├── modules/
-│   │   │   └── oanda/
+│   │   │   ├── authMiddleware.ts
+│   │   │   ├── errorHandler.ts
+│   │   │   ├── rateLimiter.ts
+│   │   │   └── validate.ts
+│   │   ├── oanda/
+│   │   │   ├── candleAggregator.ts
+│   │   │   ├── historicalService.ts
+│   │   │   ├── instrumentService.ts
+│   │   │   ├── mockData.ts
+│   │   │   ├── oandaClient.ts
+│   │   │   ├── pricingStream.ts
+│   │   │   ├── quotesService.ts
+│   │   │   └── reconciler.ts
+│   │   ├── repositories/
+│   │   │   ├── devWorkspaceFallback.ts
+│   │   │   ├── indicatorRepo.ts
+│   │   │   ├── layoutRepo.ts
+│   │   │   ├── settingsRepo.ts
+│   │   │   ├── userRepo.ts
+│   │   │   └── watchlistRepo.ts
+│   │   ├── routes/
+│   │   │   ├── authRoutes.ts
+│   │   │   ├── healthRoutes.ts
+│   │   │   ├── indicatorRoutes.ts
+│   │   │   ├── layoutRoutes.ts
+│   │   │   ├── marketRoutes.ts
+│   │   │   ├── settingsRoutes.ts
+│   │   │   └── watchlistRoutes.ts
+│   │   ├── ws/
+│   │   │   ├── subscriptionHub.ts
+│   │   │   └── wsServer.ts
 │   │   ├── app.ts
 │   │   └── index.ts
-│   └── package.json
+│   ├── tests/
+│   │   ├── marketPhase2.test.ts
+│   │   ├── phase7Auth.test.ts
+│   │   ├── phase7Workspace.test.ts
+│   │   ├── quotesPhase4.test.ts
+│   │   └── streamingPhase3.test.ts
+│   ├── package.json
+│   └── tsconfig.json
 │
 ├── frontend/
+│   ├── public/
+│   │   ├── assets/
+│   │   │   ├── CandleX CX Monogram Logo.png
+│   │   │   ├── candlex-logo.png
+│   │   │   └── CandleX_Main_Logo.png
+│   │   └── home/
+│   │       ├── app.js
+│   │       ├── index.html
+│   │       └── styles.css
 │   ├── src/
+│   │   ├── chart/
+│   │   │   ├── primitives/
+│   │   │   │   ├── ArrowPrimitive.ts
+│   │   │   │   ├── BaseDrawingPrimitive.ts
+│   │   │   │   ├── CircleEllipsePrimitive.ts
+│   │   │   │   ├── coordinateUtils.ts
+│   │   │   │   ├── createDrawingPrimitive.ts
+│   │   │   │   ├── FibExtensionPrimitive.ts
+│   │   │   │   ├── FibRetracementPrimitive.ts
+│   │   │   │   ├── FreehandStrokePrimitive.ts
+│   │   │   │   ├── MeasurePrimitive.ts
+│   │   │   │   ├── PathPrimitive.ts
+│   │   │   │   ├── PositionPrimitive.ts
+│   │   │   │   ├── RectanglePrimitive.ts
+│   │   │   │   ├── TextAnnotationPrimitive.ts
+│   │   │   │   ├── TrendlinePrimitive.ts
+│   │   │   │   └── VerticalLinePrimitive.ts
+│   │   │   ├── ChartCanvas.tsx
+│   │   │   ├── DrawingManager.ts
+│   │   │   ├── IndicatorRenderer.ts
+│   │   │   ├── measureStats.ts
+│   │   │   ├── priceScaleZoom.ts
+│   │   │   └── seriesAdapter.ts
 │   │   ├── components/
-│   │   ├── config/
+│   │   │   ├── auth/
+│   │   │   │   ├── AuthModal.tsx
+│   │   │   │   ├── LayoutMenu.tsx
+│   │   │   │   ├── ProfileAvatarModal.tsx
+│   │   │   │   └── ProfileMenu.tsx
+│   │   │   ├── chart/
+│   │   │   │   ├── ChartSettingsModal.tsx
+│   │   │   │   ├── DrawingObjectsPopover.tsx
+│   │   │   │   ├── DrawingToolbarFloating.tsx
+│   │   │   │   ├── OhlcHud.tsx
+│   │   │   │   ├── QuickToolsBar.tsx
+│   │   │   │   ├── ReplayBarFloating.tsx
+│   │   │   │   └── TextAnnotationEditor.tsx
+│   │   │   ├── common/
+│   │   │   │   └── ColorPalettePopover.tsx
+│   │   │   ├── home/
+│   │   │   │   ├── HeroSection.tsx
+│   │   │   │   ├── HomeNavbar.tsx
+│   │   │   │   ├── HomePage.tsx
+│   │   │   │   ├── MarketSummarySection.tsx
+│   │   │   │   └── SuperchartsShowcase.tsx
+│   │   │   ├── icons/
+│   │   │   │   ├── DrawingIcons.tsx
+│   │   │   │   └── InstrumentIcons.tsx
+│   │   │   ├── indicators/
+│   │   │   │   ├── IndicatorEditorModal.tsx
+│   │   │   │   ├── IndicatorLegend.tsx
+│   │   │   │   └── IndicatorModal.tsx
+│   │   │   ├── layout/
+│   │   │   │   ├── BottomStatusBar.tsx
+│   │   │   │   ├── LeftToolbar.tsx
+│   │   │   │   ├── RightSidebar.tsx
+│   │   │   │   ├── TerminalShell.tsx
+│   │   │   │   └── TopToolbar.tsx
+│   │   │   └── watchlist/
+│   │   │       ├── InstrumentSearchModal.tsx
+│   │   │       └── WatchlistPanel.tsx
+│   │   ├── indicators/
+│   │   │   ├── library/
+│   │   │   │   ├── atr.ts
+│   │   │   │   ├── bollingerBands.ts
+│   │   │   │   ├── ema.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── macd.ts
+│   │   │   │   ├── rsi.ts
+│   │   │   │   ├── sma.ts
+│   │   │   │   ├── stochastic.ts
+│   │   │   │   ├── supertrend.ts
+│   │   │   │   ├── vwap.ts
+│   │   │   │   └── wma.ts
+│   │   │   ├── pinescript/
+│   │   │   ├── apiDeclaration.ts
+│   │   │   ├── compiler.ts
+│   │   │   ├── evaluator.ts
+│   │   │   ├── indicatorService.ts
+│   │   │   ├── indicatorWorker.ts
+│   │   │   └── monacoSetup.ts
 │   │   ├── services/
+│   │   │   ├── apiClient.ts
+│   │   │   └── wsClient.ts
 │   │   ├── stores/
-│   │   └── ...
-│   └── package.json
+│   │   │   ├── useChartStore.ts
+│   │   │   ├── useDrawingStore.ts
+│   │   │   ├── useIndicatorStore.ts
+│   │   │   ├── useLayoutStore.ts
+│   │   │   ├── useMarketStore.ts
+│   │   │   ├── useReplayStore.ts
+│   │   │   └── useWatchlistStore.ts
+│   │   ├── utils/
+│   │   │   └── avatars.ts
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   ├── main.tsx
+│   │   └── vite-env.d.ts
+│   ├── tests/
+│   │   ├── drawingPhase5.test.ts
+│   │   ├── indicatorsPhase6.test.ts
+│   │   ├── layoutStorePhase7.test.ts
+│   │   ├── magnetMode.test.ts
+│   │   ├── measureStats.test.ts
+│   │   ├── priceScaleZoom.test.ts
+│   │   ├── quickToolsAndNewDrawings.test.ts
+│   │   └── replayStore.test.ts
+│   ├── index.html
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vite.config.ts
 │
 ├── shared/
-│   └── src/
+│   ├── src/
+│   │   ├── constants/
+│   │   │   ├── instruments.ts
+│   │   │   └── timeframes.ts
+│   │   ├── types/
+│   │   │   ├── chart.ts
+│   │   │   ├── drawing.ts
+│   │   │   ├── health.ts
+│   │   │   ├── indicator.ts
+│   │   │   ├── layout.ts
+│   │   │   ├── market.ts
+│   │   │   ├── watchlist.ts
+│   │   │   └── ws.ts
+│   │   └── index.ts
+│   ├── package.json
+│   └── tsconfig.json
 │
+├── docs/
+├── .env
 ├── .env.example
+├── .gitignore
 ├── package.json
 ├── package-lock.json
 └── README.md
 ```
 
-**Workspace responsibilities:**
-
-- `frontend/` — User interface, chart rendering, chart tools and application state.
-- `backend/` — REST API, OANDA integration and WebSocket server.
-- `shared/` — Shared TypeScript types and interfaces.
-
 ---
 
-## Running CandleX Locally
+## Running Locally
+
+Follow these steps to run CandleX V2 on your local machine.
 
 ### Prerequisites
 
-Install the following before starting:
+Make sure you have the following installed:
 
-- Node.js 22 or later
-- npm 10 or later
-- Git
-- An OANDA account with API access (Practice environment recommended)
+- [Node.js](https://nodejs.org/) (22 or later recommended)
+- npm
+- [Git](https://git-scm.com/)
+- A PostgreSQL database (Neon or a local PostgreSQL instance)
+- An OANDA API account and API token
 
-Check your installed versions:
-
-```bash
-node -v
-npm -v
-git --version
-```
-
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/pr7tik/CandleX.git
+```
 
+Navigate into the project directory:
+
+```bash
 cd CandleX
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
 
-Install dependencies for all workspaces:
+Install the root dependencies:
 
 ```bash
 npm install
 ```
 
-### 3. Configure environment variables
+Install the dependencies for the individual packages if they are not installed through the root workspace:
 
-Create your local backend environment file:
+```bash
+cd backend && npm install
+cd ../frontend && npm install
+cd ../shared && npm install
+cd ..
+```
+
+### 3. Configure Environment Variables
+
+Create your local environment configuration using the provided example:
 
 ```bash
 cp .env.example .env
 ```
 
-Open `.env` and configure the following:
+Configure the required environment variables for:
 
-```env
-NODE_ENV=development
+- OANDA API credentials and environment.
+- PostgreSQL connection string.
+- Backend server configuration.
+- Frontend API endpoint.
+- CORS allowed origins.
+- Authentication and session security.
 
-PORT=4000
+Refer to `.env.example` and the backend environment configuration for the exact variable names and required values.
 
-CORS_ORIGIN=http://localhost:5173
+Never commit your actual `.env` file, database credentials, or API tokens to GitHub.
 
-OANDA_ENV=practice
+### 4. Configure the Database
 
-OANDA_API_TOKEN=your_oanda_api_token
+Create a PostgreSQL database using Neon or a local PostgreSQL installation.
 
-OANDA_ACCOUNT_ID=your_oanda_account_id
-```
+Add the database connection string to your environment configuration.
 
-**Getting OANDA API credentials:**
-
-1. Create an account at https://www.oanda.com/
-2. Open the OANDA Practice fxTrade portal.
-3. Navigate to API Access.
-4. Generate a Personal Access Token.
-5. Copy your Practice Account ID.
-6. Add both values to your `.env` file.
-
-Never expose your OANDA API token in frontend code or commit your `.env` file to GitHub.
-
-### 4. Configure the frontend
-
-Create a frontend environment file:
+Run the database migrations using the migration script configured in the backend package:
 
 ```bash
-touch frontend/.env.local
+cd backend
+npm run
 ```
 
-Add:
+Check the available scripts and execute the configured migration command for `src/db/migrate.ts`.
 
-```env
-VITE_API_BASE_URL=http://localhost:4000
-VITE_WS_URL=ws://localhost:4000/ws
-```
+### 5. Start the Backend
 
-These variables connect the local frontend to the local backend.
-
-### 5. Start CandleX
-
-From the project root:
+Open a terminal in the backend directory:
 
 ```bash
+cd backend
 npm run dev
 ```
 
-This starts both development servers concurrently.
+### 6. Start the Frontend
 
-| Service | Local URL |
-|---|---|
-| Frontend | http://localhost:5173 |
-| Backend | http://localhost:4000 |
-| Backend Health | http://localhost:4000/api/health |
-| OANDA Diagnostic | http://localhost:4000/api/health/oanda |
+Open another terminal:
 
-### 6. Verify the installation
-
-Open the backend health endpoint:
-
-```text
-http://localhost:4000/api/health
+```bash
+cd frontend
+npm run dev
 ```
 
-Check OANDA authentication:
-
-```text
-http://localhost:4000/api/health/oanda?refresh=1
-```
-
-A successful OANDA connection should report:
-
-```json
-{
-  "status": "VALID"
-}
-```
-
-Open the frontend:
+The frontend will display the local development URL provided by Vite, usually:
 
 ```text
 http://localhost:5173
 ```
 
-You should now be able to access the locally running CandleX terminal.
+Keep both the frontend and backend development servers running while using the application.
+
+Ensure the frontend API and WebSocket configuration point to your local backend.
 
 ---
 
-## Additional Development Commands
+## Deployment Architecture
 
-Run these commands from the project root.
-
-**Type checking:**
-
-```bash
-npm run typecheck
-```
-
-**Production build:**
-
-```bash
-npm run build
-```
-
-**Start only the backend:**
-
-```bash
-npm run dev:backend
-```
-
-**Start only the frontend:**
-
-```bash
-npm run dev:frontend
-```
-
----
-
-## Deployment
-
-CandleX V1 currently uses:
+CandleX V2 uses a separate frontend, backend, and database deployment architecture.
 
 | Service | Platform |
 |---|---|
 | Frontend | Cloudflare Pages |
-| Backend | Render |
-| Market Data | OANDA Practice API |
-| Source Code | GitHub |
-
-Production frontend:
-
-https://candlex-v1.pages.dev/
-
-Production backend:
-
-https://candlex-api.onrender.com/
+| Backend API | Render |
+| Database | Neon PostgreSQL |
+| Market Data Provider | OANDA |
 
 ---
 
-## Security & Scope
+## Development Roadmap
 
-- OANDA credentials are stored exclusively on the backend.
-- API requests are handled through the backend.
-- WebSocket communication is handled by the backend.
-- Environment variables are used for sensitive configuration.
-- The application is intended for market analysis and charting.
+CandleX is being developed across multiple versions.
 
-**Important:** CandleX is not a brokerage platform. It does not execute trades or handle deposits and withdrawals.
+| Version | Focus |
+|---|---|
+| V1 | Foundation and initial charting experience |
+| V2 | Advanced charting, authentication, database integration, live streaming, and historical market analysis |
+| V3 | Community features, broker integrations, financial news, and improved user experience |
+
+### Planned Features for V3
+
+The following capabilities are planned for future development:
+
+- **Improved User Interface:** Further refinement of the platform's design and usability.
+- **Community Ideas:** A community platform where users can publish, share, and explore trading ideas and market analysis.
+- **Broker Integrations:** Connect supported brokerage accounts and place trades directly through CandleX.
+- **Financial News:** Integrated financial news and market updates.
+
+These features are part of the future development roadmap and are not included in the current V2 scope.
 
 ---
 
+## Disclaimer
 
-<p align="center">
-  <strong>CandleX — Built for Market Analysis.</strong>
-  <br>
-  V1: The Foundation. V2: The Expansion.
-</p>
+CandleX is a financial charting and market analysis project. Market data is provided through third-party services, including OANDA.
+
+CandleX does not guarantee the accuracy or availability of third-party market data. The platform is intended for analysis and educational purposes and does not constitute financial advice.
+
+---
+
+## Author
+
+**Pratik**
+
+GitHub: https://github.com/pr7tik
+
+**Project:** CandleX V2
