@@ -16,8 +16,6 @@ V2 expands the original V1 charting experience into a more complete platform, in
 
 ## What's New in V2
 
-CandleX V2 introduces several major improvements:
-
 - **Authentication:** User registration, sign-in, and personalized accounts.
 - **PostgreSQL Integration:** Persistent storage for user data, preferences, indicators, layouts, and watchlists.
 - **Live OANDA Streaming:** Real-time market price updates through WebSocket connections.
@@ -27,7 +25,7 @@ CandleX V2 introduces several major improvements:
 - **Custom Indicators:** Develop and execute custom indicators using JavaScript and TypeScript.
 - **Rate Limiting & API Security:** Request validation, rate limiting, and backend security improvements.
 - **Chart Layouts:** Save and manage personalized chart configurations.
-- **Bar Replay:** Analyse historical market movements using replay functionality.
+
 - **Improved Rendering:** Better chart rendering, price synchronization, and data handling.
 
 ## Technology Stack
@@ -348,28 +346,48 @@ CandleX is being developed across multiple versions.
 | V2 | Advanced charting, authentication, database integration, live streaming, and historical market analysis |
 | V3 | Community features, broker integrations, financial news, and improved user experience |
 
-### Planned Features for V3
 
-The following capabilities are planned for future development:
 
-- **Improved User Interface:** Further refinement of the platform's design and usability.
-- **Community Ideas:** A community platform where users can publish, share, and explore trading ideas and market analysis.
+## Planned Features for V3
+
+- **Improved User Interface:** Further refinement of the platform's design, responsiveness, and usability across different screen sizes and devices.
+ 
+- **Mobile Application:** Dedicated mobile applications for Android.
+ 
+- **Desktop Applications:** Native desktop applications for Windows and Linux, providing a dedicated CandleX experience.
+  - **Windows:** Standalone Windows desktop application.
+  - **Linux (Debian-based):** Packages such as `.deb` for Debian, Ubuntu, and compatible distributions.
+  - **Linux (Arch-based):** Packages compatible with Arch Linux and Arch-based distributions such as .AppImage.
+ 
+- **Community Ideas:** A community platform where users can publish, share, discuss, and explore trading ideas and market analysis.
+ 
 - **Broker Integrations:** Connect supported brokerage accounts and place trades directly through CandleX.
-- **Financial News:** Integrated financial news and market updates.
+ 
+- **Financial News:** Integrated financial news, economic updates, and market developments.
+ 
+- **CandleX Demo Trading & Backtesting:** Introduce a built-in simulated trading environment that allows users to practise trading and test strategies without risking real money.
+    The demo trading and backtesting environment will operate independently of real brokerage accounts and will not execute actual financial transactions.
+  
+- **Trade Journal & Portfolio Tracking (Under Consideration):** A dedicated workspace for recording trades, tracking investments, and analysing overall portfolio performance.
+  - **Manual Trade Entry:** Manually record trades with instrument, entry price, exit price, position size, fees, dates, and other relevant details.
+  - **Automatic Trade Imports:** Optionally connect supported brokers or their trading terminal(ex-MT5,MT4) to automatically import executed trades and investment transactions.
+  - **Portfolio Overview:** Track holdings, open positions, account balances, and overall portfolio allocation.
+  - **P&L Analytics:** Monitor realized and unrealized profit and loss, returns, win rate, and overall trading performance.
+  - **Trade Journal & Analytics:** Review historical trades, maintain notes, attach screenshots, and analyse trading performance over time.
 
-These features are part of the future development roadmap and are not included in the current V2 scope.
+(This feature is under consideration for V3. Its final scope, supported integrations, and availability have not yet been confirmed)
 
 ---
 
 ## Disclaimer
 
-CandleX is a financial charting and market analysis project. Market data is provided through third-party services, including OANDA.
+CandleX is a financial charting and market analysis project. Market data is provided through third-party providers, including OANDA.
 
 CandleX does not guarantee the accuracy or availability of third-party market data. The platform is intended for analysis and educational purposes and does not constitute financial advice.
 
 ---
 
-## Author
+## Author//🫩
 
 **Pratik**
 
