@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Environment variables (NEVER commit credentials)
+.env
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env.*
+.candlex-dev-users.json
+.candlex-dev-workspace.json
+backend/.candlex-dev-*.json
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+.wrangler/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/

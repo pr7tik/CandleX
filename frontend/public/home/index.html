@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CandleX — Where the world does markets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Full-page Preloader until assets & fonts are ready -->
+  <div class="page-loader" id="pageLoader" aria-hidden="true">
+    <div class="page-loader-spinner"></div>
+  </div>
+
+  <!-- Cursor Ambient Spotlight -->
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="navbar-inner">
+      <a href="#hero" class="brand" aria-label="CandleX Home">
+        <img
+          src="../assets/candlex-logo.png"
+          alt="CandleX"
+          class="brand-logo"
+        />
+        <span class="brand-name">CandleX</span>
+      </a>
+
+      <div class="nav-right">
+        <button class="search-pill" id="openSearchBtn" type="button" aria-label="Search markets">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <span>Search (Ctrl+K)</span>
+        </button>
+
+        <div class="nav-actions" id="navActions">
+          <button type="button" class="btn-nav-ghost" id="navSignInBtn"><span>Sign in</span></button>
+          <button type="button" class="btn-pill btn-pill--sm btn-glow" id="navGetStartedBtn">
+            <span>Get started</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero" id="hero">
+    <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+    <div class="hero-aurora" aria-hidden="true"></div>
+    <div class="hero-vignette" aria-hidden="true"></div>
+
+    <div class="hero-inner">
+      <div class="hero-content">
+        <h1 class="hero-title reveal-hero">
+          Where the world<br />does markets
+        </h1>
+        <p class="hero-subtitle reveal-hero reveal-delay-1">
+          Precision OANDA market analysis, sandboxed custom indicators, and distraction-free Supercharts.
+        </p>
+        <div class="hero-cta-wrap reveal-hero reveal-delay-2">
+          <button type="button" class="btn-pill btn-pill--lg btn-glow" id="heroCtaBtn">
+            Launch Terminal
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <a href="#supercharts" class="scroll-cue" aria-label="Scroll to Supercharts">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+  </section>
+
+  <!-- Supercharged Supercharts Showcase -->
+  <section class="showcase" id="supercharts">
+    <div class="showcase-glow" aria-hidden="true"></div>
+
+    <div class="showcase-inner">
+      <h2 class="showcase-title reveal-up">
+        Supercharged<br />Supercharts
+      </h2>
+
+      <div class="terminal-frame reveal-scale" id="terminalFrame">
+        <div class="tf-edge-glint" aria-hidden="true"></div>
+
+        <!-- Mock Terminal Top Bar -->
+        <div class="tf-topbar">
+          <div class="tf-left">
+            <img
+              src="../assets/candlex-logo.png"
+              alt="CX"
+              class="tf-logo-img"
+            />
+            <span class="tf-symbol">EUR/USD</span>
+            <span class="tf-badge">OANDA</span>
+            <div class="tf-timeframes">
+              <span>1m</span>
+              <span>15m</span>
+              <span class="active">1h</span>
+              <span>4h</span>
+              <span>1D</span>
+            </div>
+            <span class="tf-tool">Indicators</span>
+            <span class="tf-tool">Replay</span>
+          </div>
+          <div class="tf-right">
+            <span class="tf-live-dot"></span>
+            <span class="tf-live-text">LIVE</span>
+            <button type="button" class="tf-open-pill" data-enter-terminal>Open</button>
+          </div>
+        </div>
+
+        <!-- Mock Terminal Body -->
+        <div class="tf-body">
+          <aside class="tf-rail" aria-hidden="true">
+            <span class="tf-rail-icon active">⌖</span>
+            <span class="tf-rail-icon">╱</span>
+            <span class="tf-rail-icon">─</span>
+            <span class="tf-rail-icon">▭</span>
+            <span class="tf-rail-icon">≡</span>
+            <span class="tf-rail-icon">T</span>
+            <span class="tf-rail-icon">🧲</span>
+          </aside>
+
+          <div class="tf-charts-grid">
+            <div class="tf-chart-pane">
+              <div class="tf-pane-header">
+                <span>EUR/USD · 1h · OANDA</span>
+                <span class="tf-ohlc" id="previewOhlc">O 1.0842 H 1.0869 L 1.0831 C 1.0864</span>
+              </div>
+              <canvas id="previewChartPrimary"></canvas>
+            </div>
+            <div class="tf-chart-pane tf-chart-pane--secondary">
+              <div class="tf-pane-header">
+                <span>XAU/USD · 15m · OANDA</span>
+                <span class="tf-ohlc">2,648.50 <em class="up">+0.68%</em></span>
+              </div>
+              <canvas id="previewChartSecondary"></canvas>
+            </div>
+          </div>
+
+          <aside class="tf-watchlist" aria-hidden="true">
+            <div class="tf-wl-head">Watchlist</div>
+            <div class="tf-wl-row"><span>EUR/USD</span><span class="up">1.0864</span></div>
+            <div class="tf-wl-row"><span>GBP/USD</span><span class="down">1.2691</span></div>
+            <div class="tf-wl-row"><span>USD/JPY</span><span class="up">151.42</span></div>
+            <div class="tf-wl-row"><span>XAU/USD</span><span class="up">2,648.5</span></div>
+            <div class="tf-wl-row"><span>SPX500</span><span class="down">7,364.2</span></div>
+            <div class="tf-wl-row"><span>NAS100</span><span class="down">27,166</span></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Brand Reveal: animated CandleX logo film -->
+  <section class="brand-film" id="brand" aria-label="CandleX brand film">
+    <div class="brand-film-inner reveal-up">
+      <div class="brand-film-stage">
+        <video
+          class="brand-film-video"
+          id="brandFilmVideo"
+          src="../assets/website.mp4"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="none"
+          aria-label="CandleX animated logo"
+        ></video>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rounded Light Sheet: Market Summary -->
+  <main class="light-sheet" id="market-summary">
+    <div class="sheet-container">
+      <div class="section-head reveal-up">
+        <button type="button" class="section-title-link" data-enter-terminal>
+          <h2>Market summary <span>&rsaquo;</span></h2>
+        </button>
+      </div>
+
+      <div class="summary-grid">
+        <!-- Interactive Area Chart Card -->
+        <div class="card card-chart reveal-up">
+          <div class="chart-card-head">
+            <div class="asset-identity">
+              <span class="asset-badge" id="activeBadge" style="background: #2962ff;">EU</span>
+              <div>
+                <div class="asset-name-row">
+                  <strong id="activeName">EUR/USD</strong>
+                  <span class="ticker-tag" id="activeTicker">EUR_USD</span>
+                </div>
+                <div class="asset-price-row">
+                  <span class="asset-price" id="activePrice">—</span>
+                  <span class="asset-unit" id="activeUnit">USD</span>
+                  <span class="asset-delta up" id="activeDelta">—</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="range-tabs" role="tablist" aria-label="Chart range">
+              <button class="range-tab active" data-range="1D" type="button">1D</button>
+              <button class="range-tab" data-range="1W" type="button">1W</button>
+              <button class="range-tab" data-range="1M" type="button">1M</button>
+            </div>
+          </div>
+
+          <div class="area-chart-wrap" id="areaChartWrap">
+            <canvas id="summaryAreaChart"></canvas>
+            <div class="chart-tooltip" id="chartTooltip" hidden>
+              <div class="tooltip-price" id="tooltipPrice">—</div>
+              <div class="tooltip-time" id="tooltipTime">--:-- UTC</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Major Markets List Card -->
+        <div class="card card-indices reveal-up reveal-delay-1">
+          <h3 class="card-subtitle">Major markets</h3>
+          <ul class="indices-list" id="indicesList"></ul>
+          <button type="button" class="indices-more" data-enter-terminal>
+            Open full watchlist &rsaquo;
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Metric Mini Cards -->
+      <div class="mini-grid" id="features">
+        <div class="card card-mini reveal-up" data-instrument="XAG_USD" role="button" tabindex="0" title="Open Silver Spot 1D chart">
+          <div class="mini-head">
+            <span class="mini-badge" style="background:#64748b;">Ag</span>
+            <strong>Silver Spot</strong>
+            <span class="ticker-tag">XAGUSD</span>
+          </div>
+          <div class="mini-value"><span class="mini-price">—</span> <span class="mini-unit">USD</span></div>
+          <div class="mini-delta">—</div>
+          <canvas class="mini-spark" data-instrument="XAG_USD"></canvas>
+        </div>
+
+        <div class="card card-mini reveal-up reveal-delay-1" data-instrument="US30_USD" role="button" tabindex="0" title="Open Dow Jones 30 1D chart">
+          <div class="mini-head">
+            <span class="mini-badge" style="background:#2962ff;">30</span>
+            <strong>Dow Jones 30</strong>
+            <span class="ticker-tag">US30</span>
+          </div>
+          <div class="mini-value"><span class="mini-price">—</span> <span class="mini-unit">PTS</span></div>
+          <div class="mini-delta">—</div>
+          <canvas class="mini-spark" data-instrument="US30_USD"></canvas>
+        </div>
+
+        <div class="card card-mini reveal-up reveal-delay-2" data-instrument="XAU_USD" role="button" tabindex="0" title="Open Gold Spot 1D chart">
+          <div class="mini-head">
+            <span class="mini-badge" style="background:#f59e0b;">Au</span>
+            <strong>Gold Spot</strong>
+            <span class="ticker-tag">XAUUSD</span>
+          </div>
+          <div class="mini-value"><span class="mini-price">—</span> <span class="mini-unit">USD</span></div>
+          <div class="mini-delta">—</div>
+          <canvas class="mini-spark" data-instrument="XAU_USD"></canvas>
+        </div>
+      </div>
+
+      <!-- Minimal Footer -->
+      <footer class="footer">
+        <div class="footer-left">
+          <img
+            src="../assets/candlex-logo.png"
+            alt="CandleX"
+            class="footer-logo"
+          />
+          <span class="footer-brand">CandleX</span>
+          <span class="footer-note">OANDA v20 Market Analysis Terminal · No Execution</span>
+        </div>
+        <div class="footer-links">
+          <button type="button" class="footer-cta" data-enter-terminal>Launch Terminal &rarr;</button>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Sliding Dual-Card Auth Modal (Sign In + Sign Up collapsed inside one clean card) -->
+  <div class="auth-modal" id="authModal" hidden aria-modal="true" role="dialog" aria-label="Sign in or Sign up">
+    <div class="auth-backdrop" id="authBackdrop"></div>
+    <div class="auth-card" id="authCard">
+      <button type="button" class="auth-close" id="authCloseBtn" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+        </svg>
+      </button>
+
+      <!-- Left Panel: Sign In Form -->
+      <div class="auth-panel auth-panel--signin">
+        <form id="loginForm" class="auth-form">
+          <div class="auth-form-head">
+            <img src="../assets/candlex-logo.png" alt="CandleX" class="auth-logo" />
+            <h3>Sign in</h3>
+            <p>Access your saved layouts &amp; avatars.</p>
+          </div>
+
+          <div class="auth-error" id="loginError" hidden></div>
+
+          <label class="auth-field">
+            <span>Username</span>
+            <input
+              type="text"
+              id="loginUserId"
+              required
+              minlength="3"
+              maxlength="32"
+              pattern="[A-Za-z0-9_.-]+"
+              placeholder="Enter username"
+              autocomplete="username"
+            />
+          </label>
+
+          <label class="auth-field">
+            <span>Password</span>
+            <input
+              type="password"
+              id="loginPassword"
+              required
+              minlength="4"
+              maxlength="128"
+              placeholder="Enter password"
+              autocomplete="current-password"
+            />
+          </label>
+
+          <button type="submit" class="auth-submit" id="loginSubmitBtn">
+            Sign in
+          </button>
+
+          <button type="button" class="auth-mobile-switch" id="mobileToSignup">
+            New here? <strong>Create account</strong>
+          </button>
+        </form>
+      </div>
+
+      <!-- Right Panel: Sign Up Form -->
+      <div class="auth-panel auth-panel--signup">
+        <form id="registerForm" class="auth-form">
+          <div class="auth-form-head">
+            <img src="../assets/candlex-logo.png" alt="CandleX" class="auth-logo" />
+            <h3>Create account</h3>
+            <p>Just a username &amp; password. No email.</p>
+          </div>
+
+          <div class="auth-error" id="registerError" hidden></div>
+
+          <label class="auth-field">
+            <span>Username</span>
+            <input
+              type="text"
+              id="registerUserId"
+              required
+              minlength="3"
+              maxlength="32"
+              pattern="[A-Za-z0-9_.-]+"
+              placeholder="Choose a username"
+              autocomplete="username"
+            />
+          </label>
+
+          <label class="auth-field">
+            <span>Password</span>
+            <input
+              type="password"
+              id="registerPassword"
+              required
+              minlength="4"
+              maxlength="128"
+              placeholder="Minimum 4 characters"
+              autocomplete="new-password"
+            />
+          </label>
+
+          <button type="submit" class="auth-submit" id="registerSubmitBtn">
+            Sign up
+          </button>
+
+          <button type="button" class="auth-mobile-switch" id="mobileToSignin">
+            Already have an account? <strong>Sign in</strong>
+          </button>
+        </form>
+      </div>
+
+      <!-- Sliding Overlay Panel -->
+      <div class="auth-overlay-wrap" aria-hidden="false">
+        <div class="auth-overlay">
+          <div class="overlay-glow" aria-hidden="true"></div>
+
+          <div class="overlay-side overlay-side--left">
+            <img src="../assets/candlex-logo.png" alt="CandleX" class="overlay-logo" />
+            <h3>Welcome back</h3>
+            <p>Already have an account? Slide back to sign in and restore your workspace.</p>
+            <button type="button" class="overlay-btn" id="slideToSigninBtn">Sign in</button>
+          </div>
+
+          <div class="overlay-side overlay-side--right">
+            <img src="../assets/candlex-logo.png" alt="CandleX" class="overlay-logo" />
+            <h3>New to CandleX?</h3>
+            <p>Create a simple username to save chart layouts, watchlists, and custom avatars.</p>
+            <button type="button" class="overlay-btn" id="slideToSignupBtn">Sign up</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Search Command Modal (Ctrl+K) -->
+  <div class="search-modal" id="searchModal" hidden aria-modal="true" role="dialog" aria-label="Search instruments">
+    <div class="search-backdrop" id="searchBackdrop"></div>
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search symbol (e.g. EUR/USD, XAU/USD, NAS100)..."
+          autocomplete="off"
+        />
+        <kbd>ESC</kbd>
+      </div>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+  </div>
+
+  <script src="./runtime-config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
